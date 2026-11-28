@@ -227,3 +227,21 @@ a.btn-primary {
   .gauge-fill { transition: none; }
   .factor-bar span { animation: none; }
 }
+
+/* ---------- 7. Print ---------- */
+/* a clean one-page printout: no header, buttons or animations */
+@media print {
+  .topbar,
+  .actions { display: none; }
+
+  body { background: #fff; color: #000; }
+  .page { padding: 0; }
+
+  .gauge-card,
+  .factor.is-top,
+  .tip { border: 1px solid #ccc; break-inside: avoid; }
+
+  .gauge-fill { transition: none; }
+  .factor-bar span { animation: none; }
+  .mood-img { animation: none !important; }
+}
