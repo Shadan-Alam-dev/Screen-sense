@@ -27,12 +27,32 @@ The cut-offs come from our survey data:
 - High: above 74.5
 
 The final version will get the level from an SVM model trained
-on 120 real survey responses (FastAPI backend, coming next).
+on 120 real survey responses (see `backend/`; the FastAPI
+endpoint is coming next).
 
 ## Run it locally
 
 Open the `screensense` folder in VS Code and start
 `index.html` with the Live Server extension.
+
+## Train the model
+
+The survey CSV is not in this repo (it has emails). Keep it
+on your machine and pass its path:
+
+```bash
+cd backend
+pip install -r requirements.txt
+python train.py "/path/to/Survey_dataset.csv"
+```
+
+This prints the accuracy and saves `model.pkl`.
+
+To check the scoring rules (no dataset needed):
+
+```bash
+python test_train.py
+```
 
 ## Tech
 
