@@ -1,0 +1,5 @@
+# pinned so model.pkl loads the same way everywhere
+scikit-learn==1.9.1
+pandas==3.0.5
+numpy==2.5.3
+joblib==1.6.0
