@@ -50,6 +50,24 @@ def test_screen_time_bands():
     assert points == [0, 4, 10, 18, 25]
 
 
+def test_low_productivity_adds_points():
+    points = [risk_score(person(**{"Productivity (1-10)": p})).iloc[0]
+              for p in (9, 7, 5, 3)]
+    assert points == [0, 1, 3, 5]
+
+
+def test_unlock_bands():
+    points = [risk_score(person(**{"Unlocks": u})).iloc[0]
+              for u in (10, 30, 60, 100)]
+    assert points == [0, 5, 10, 15]
+
+
+def test_notification_bands():
+    points = [risk_score(person(**{"Notifications": n})).iloc[0]
+              for n in (10, 30, 80, 150)]
+    assert points == [0, 1, 3, 5]
+
+
 if __name__ == "__main__":
     tests = [f for name, f in dict(globals()).items()
              if name.startswith("test_")]
