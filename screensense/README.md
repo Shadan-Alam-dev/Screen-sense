@@ -7,6 +7,12 @@ simple tips.
 Built as an NTCC project, Amity Institute of Information
 Technology, Amity University Patna.
 
+## Status
+
+- Frontend: done (landing, 3-step check, report)
+- Model: trained (`backend/model.pkl`)
+- Next: FastAPI `/predict` endpoint and Railway deploy
+
 ## Pages
 
 | Page | What it does |
