@@ -11,7 +11,8 @@ Technology, Amity University Patna.
 
 - Frontend: done (landing, 3-step check, report)
 - Model: trained (`backend/model.pkl`)
-- Next: FastAPI `/predict` endpoint and Railway deploy
+- API: FastAPI `/predict` done (`backend/main.py`)
+- Next: connect the report page to the API, then deploy on Railway
 
 ## Pages
 
@@ -59,6 +60,18 @@ To check the scoring rules (no dataset needed):
 ```bash
 python test_train.py
 ```
+
+## Run the backend
+
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --reload
+```
+
+Open http://127.0.0.1:8000 for the website and
+http://127.0.0.1:8000/docs to try `/predict`.
+Run `python test_api.py` to check the API.
 
 ## Tech
 
