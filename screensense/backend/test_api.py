@@ -1,19 +1,21 @@
 """
-test_api.py — checks the /predict endpoint and the website routes
+test_api.py — checks /api/predict and that the website is served
 
 Run:  python test_api.py
 """
 
 from fastapi.testclient import TestClient
 
+import news
 from main import app
 
 client = TestClient(app)
 
+# numbers exactly as the frontend sends them
 CALM = {
     "Screen Time (hrs)": 1, "Unlocks": 15, "Notifications": 20,
     "Avg Daily Use (hrs)": 1, "Dark/Bedtime Use": 0,
-    "Scrolling Habit": "Rarely", "Age Group": "19-25",
+    "Scrolling Habit": 0, "Age Group": 2,
     "Sleep Difficulty": 0, "Headaches/Week": 0, "Dry/Watery Eyes": 0,
     "Addiction (1-10)": 2, "Cardiovascular": 0, "Anxious/Stressed": 0,
     "Productivity (1-10)": 9,
@@ -23,40 +25,69 @@ HEAVY = {
     **CALM,
     "Screen Time (hrs)": 10, "Unlocks": 150, "Notifications": 300,
     "Avg Daily Use (hrs)": 10, "Dark/Bedtime Use": 1,
-    "Scrolling Habit": "Very Often", "Sleep Difficulty": 1,
+    "Scrolling Habit": 3, "Sleep Difficulty": 1,
     "Headaches/Week": 5, "Dry/Watery Eyes": 1, "Addiction (1-10)": 10,
     "Anxious/Stressed": 1, "Productivity (1-10)": 2,
 }
 
 
+def predict(features):
+    return client.post("/api/predict", json={"features": features})
+
+
 def test_calm_person_is_low():
-    result = client.post("/predict", json=CALM).json()
+    result = predict(CALM).json()
     assert result["level"] == "low", result
+    assert result["probability_high"] < 0.4
 
 
 def test_heavy_user_is_high():
-    result = client.post("/predict", json=HEAVY).json()
+    result = predict(HEAVY).json()
     assert result["level"] == "high", result
+    assert result["probability_high"] > 0.7
 
 
 def test_missing_answer_is_rejected():
-    answers = dict(CALM)
-    del answers["Unlocks"]
-    assert client.post("/predict", json=answers).status_code == 422
+    features = dict(CALM)
+    del features["Unlocks"]
+    assert predict(features).status_code == 422
 
 
 def test_out_of_range_is_rejected():
-    answers = {**CALM, "Addiction (1-10)": 50}
-    assert client.post("/predict", json=answers).status_code == 422
+    assert predict({**CALM, "Addiction (1-10)": 50}).status_code == 422
 
 
-def test_pages_are_served():
-    for path in ("/", "/assess.html", "/report.html", "/css/styles.css"):
+def test_health_check():
+    assert client.get("/api/health").json() == {"status": "ok"}
+
+
+SAMPLE_RSS = """<rss><channel>
+<item><title>Phones in bed hurt sleep - Some Blog</title><link>https://a.example</link>
+<pubDate>Tue, 01 Dec 2026 10:00:00 GMT</pubDate><source>Some Blog</source></item>
+<item><title>Study links night scrolling to poor sleep - BBC</title><link>https://b.example</link>
+<pubDate>Wed, 02 Dec 2026 10:00:00 GMT</pubDate><source>BBC</source></item>
+</channel></rss>"""
+
+
+def test_news_prefers_trusted_source():
+    news._cache.update(time=0, items=[])
+    items = news.latest_news(fetch=lambda url: SAMPLE_RSS)
+    assert len(items) == 3
+    assert items[0]["source"] == "BBC"
+    assert items[0]["title"] == "Study links night scrolling to poor sleep"
+    assert {i["topic"] for i in items} == {"sleep", "mind", "eyes"}
+
+
+def test_news_failure_returns_empty_list():
+    news._cache.update(time=0, items=[])
+    def broken(url):
+        raise OSError("no internet")
+    assert news.latest_news(fetch=broken) == []
+
+
+def test_website_is_served():
+    for path in ("/", "/check.html", "/report.html", "/css/base.css"):
         assert client.get(path).status_code == 200, path
-
-
-def test_backend_files_are_not_served():
-    assert client.get("/backend/model.pkl").status_code == 404
 
 
 if __name__ == "__main__":

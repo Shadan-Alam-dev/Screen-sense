@@ -1,9 +1,11 @@
 """
 main.py — the ScreenSense backend (FastAPI)
 
-It does two jobs:
-  1. POST /predict  → takes the 14 answers, returns the risk level
-  2. serves the website (index, assess, report pages + css/js/assets)
+It does three jobs:
+  1. POST /api/predict  → takes the 14 model inputs, returns the
+                          chance of High risk and the risk level
+  2. GET /api/news      → three health headlines (see news.py)
+  3. serves the website from the ../frontend folder
 
 Run locally (from the backend folder):
     uvicorn main:app --reload
@@ -15,17 +17,18 @@ from pathlib import Path
 import joblib
 import pandas as pd
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from news import latest_news
+
 BACKEND_DIR = Path(__file__).parent
-WEBSITE_DIR = BACKEND_DIR.parent
+FRONTEND_DIR = BACKEND_DIR.parent / "frontend"
 
 # the model gives the chance of being High risk (0 to 1).
-# We turn that chance into three levels for the website.
+# The website turns that chance into three levels:
 LOW_BELOW = 0.40    # under 40%  → Low
-HIGH_FROM = 0.70    # 70% and up → High; in between → Moderate
+HIGH_ABOVE = 0.70   # over 70%   → High; in between → Moderate
 
 LEVEL_NAMES = {
     "low": "Low risk",
@@ -36,22 +39,20 @@ LEVEL_NAMES = {
 saved = joblib.load(BACKEND_DIR / "model.pkl")
 model = saved["model"]
 FEATURES = saved["features"]
-AGE_GROUPS = saved["age_groups"]
-SCROLL_LEVELS = saved["scroll_levels"]
 
 
 # ---------- what the website sends ----------
-# Field names use the dataset's column names (the website already
-# saves answers with these exact keys).
+# Field aliases are the dataset's column names; the frontend sends
+# every answer already turned into a number.
 
-class Answers(BaseModel):
+class Features(BaseModel):
     screen_time: float = Field(alias="Screen Time (hrs)", ge=0, le=24)
     unlocks: float = Field(alias="Unlocks", ge=0)
     notifications: float = Field(alias="Notifications", ge=0)
     avg_daily_use: float = Field(alias="Avg Daily Use (hrs)", ge=0, le=24)
     bedtime_use: int = Field(alias="Dark/Bedtime Use", ge=0, le=1)
-    scrolling_habit: str = Field(alias="Scrolling Habit")
-    age_group: str = Field(alias="Age Group")
+    scrolling_habit: int = Field(alias="Scrolling Habit", ge=0, le=3)
+    age_group: int = Field(alias="Age Group", ge=0, le=4)
     sleep_difficulty: int = Field(alias="Sleep Difficulty", ge=0, le=1)
     headaches: float = Field(alias="Headaches/Week", ge=0, le=7)
     dry_eyes: int = Field(alias="Dry/Watery Eyes", ge=0, le=1)
@@ -61,21 +62,14 @@ class Answers(BaseModel):
     productivity: float = Field(alias="Productivity (1-10)", ge=1, le=10)
 
 
-def to_model_row(answers: Answers):
-    """Turn the answers into one row the model understands:
-    same columns, same order, text turned into numbers."""
-    row = answers.model_dump(by_alias=True)
-    row["Scrolling Habit"] = SCROLL_LEVELS.get(
-        row["Scrolling Habit"].strip().lower(), 0)
-    row["Age Group"] = AGE_GROUPS.get(
-        row["Age Group"].strip().lower(), 2)  # unknown → 19-25 (most common)
-    return pd.DataFrame([row])[FEATURES]
+class PredictRequest(BaseModel):
+    features: Features
 
 
 def level_for(chance_high):
     if chance_high < LOW_BELOW:
         return "low"
-    if chance_high < HIGH_FROM:
+    if chance_high <= HIGH_ABOVE:
         return "moderate"
     return "high"
 
@@ -85,37 +79,35 @@ def level_for(chance_high):
 app = FastAPI(title="ScreenSense API")
 
 
-@app.get("/health")
+@app.get("/api/health")
 def health():
     return {"status": "ok"}
 
 
-@app.post("/predict")
-def predict(answers: Answers):
-    row = to_model_row(answers)
+@app.get("/api/news")
+def news():
+    return {"items": latest_news()}
+
+
+@app.post("/api/predict")
+def predict(request: PredictRequest):
+    # one row, same columns and order as training
+    row = pd.DataFrame([request.features.model_dump(by_alias=True)])
+    row = row[FEATURES]
+
     chance_high = float(model.predict_proba(row)[0][1])
     level = level_for(chance_high)
     return {
+        "probability_high": round(chance_high, 3),
         "level": level,
         "level_name": LEVEL_NAMES[level],
-        "chance_high": round(chance_high, 3),
     }
 
 
 # ---------- the website ----------
+# Mounted last, so /api/... routes above are matched first.
+# html=True makes "/" open index.html.
 
-for folder in ("css", "js", "assets"):
-    app.mount(f"/{folder}", StaticFiles(directory=WEBSITE_DIR / folder),
-              name=folder)
-
-
-@app.get("/")
-def home():
-    return FileResponse(WEBSITE_DIR / "index.html")
-
-
-@app.get("/{page}.html")
-def page(page: str):
-    if page not in ("index", "assess", "report"):
-        return FileResponse(WEBSITE_DIR / "index.html", status_code=404)
-    return FileResponse(WEBSITE_DIR / f"{page}.html")
+if FRONTEND_DIR.exists():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True),
+              name="frontend")
