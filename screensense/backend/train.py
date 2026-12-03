@@ -5,7 +5,7 @@ Same steps as our final notebook (decTree_Svm_survey.ipynb):
   1. clean the survey data
   2. build the Health Risk Score with the 13 rules
   3. label people Low or High risk (Moderate is merged into High)
-  4. train an SVM (C=1, gamma=0.01, the GridSearch winner)
+  4. train an SVM (C=10, gamma=0.01, the GridSearch winner)
   5. save the model so the website's backend can use it
 
 Run:
@@ -19,7 +19,8 @@ import sys
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import cross_val_score, train_test_split
+from sklearn.model_selection import (StratifiedKFold, cross_val_score,
+                                     train_test_split)
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
@@ -135,11 +136,15 @@ def main(csv_path):
 
     model = make_pipeline(
         StandardScaler(),
-        SVC(kernel="rbf", C=1, gamma=0.01, class_weight="balanced",
+        # GridSearch over C = 0.1, 1, 10, 100 and gamma = 1, 0.1, 0.01, 0.001
+        # picked C=10, gamma=0.01 on the cleaned data (nested CV: 93.3%)
+        SVC(kernel="rbf", C=10, gamma=0.01, class_weight="balanced",
             probability=True, random_state=42),
     )
 
-    cv = cross_val_score(model, data, labels, cv=5, scoring="accuracy")
+    # shuffled, stratified folds: each fold keeps the Low/High ratio
+    folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    cv = cross_val_score(model, data, labels, cv=folds, scoring="accuracy")
     print(f"5-fold CV accuracy: {cv.mean():.3f}")
 
     x_train, x_test, y_train, y_test = train_test_split(
