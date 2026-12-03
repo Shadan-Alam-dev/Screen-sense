@@ -1,11 +1,14 @@
 """
 main.py — the ScreenSense backend (FastAPI)
 
-It does three jobs:
+It does five jobs:
   1. POST /api/predict  → takes the 14 model inputs, returns the
                           chance of High risk and the risk level
-  2. GET /api/news      → three health headlines (see news.py)
-  3. serves the website from the ../frontend folder
+  2. POST /api/explain  → "what if": how much each habit change
+                          would lower that chance (uses the model)
+  3. POST /api/coach    → AI coach answer from Gemini (see coach.py)
+  4. GET /api/news      → three health headlines (see news.py)
+  5. serves the website from the ../frontend folder
 
 Run locally (from the backend folder):
     uvicorn main:app --reload
@@ -16,10 +19,12 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import coach
 from news import latest_news
 
 BACKEND_DIR = Path(__file__).parent
@@ -66,12 +71,67 @@ class PredictRequest(BaseModel):
     features: Features
 
 
+class CoachRequest(BaseModel):
+    question: str
+    features: Features
+
+
 def level_for(chance_high):
     if chance_high < LOW_BELOW:
         return "low"
     if chance_high <= HIGH_ABOVE:
         return "moderate"
     return "high"
+
+
+def chance_of_high(features_dict):
+    """Model's chance (0 to 1) of High risk for one set of answers."""
+    row = pd.DataFrame([features_dict])[FEATURES]
+    return float(model.predict_proba(row)[0][1])
+
+
+# Small, realistic changes a person could make. Each one returns the
+# changed answers, or None if it doesn't apply to this person.
+def less_screen(f):
+    if f["Screen Time (hrs)"] <= 1:
+        return None
+    hours = max(1, f["Screen Time (hrs)"] - 2)
+    # the survey's average use is a copy of screen time, so move both
+    return {**f, "Screen Time (hrs)": hours,
+            "Avg Daily Use (hrs)": min(f["Avg Daily Use (hrs)"], hours)}
+
+
+def fewer_unlocks(f):
+    if f["Unlocks"] < 30:
+        return None
+    return {**f, "Unlocks": round(f["Unlocks"] / 2)}
+
+
+def fewer_notifications(f):
+    if f["Notifications"] < 30:
+        return None
+    return {**f, "Notifications": round(f["Notifications"] / 2)}
+
+
+def no_phone_in_bed(f):
+    if not f["Dark/Bedtime Use"]:
+        return None
+    return {**f, "Dark/Bedtime Use": 0}
+
+
+def less_scrolling(f):
+    if f["Scrolling Habit"] == 0:
+        return None
+    return {**f, "Scrolling Habit": f["Scrolling Habit"] - 1}
+
+
+WHAT_IFS = [
+    ("screen", "2 hours less screen time a day", less_screen),
+    ("unlocks", "Unlock the phone half as often", fewer_unlocks),
+    ("notifs", "Turn off half of your notifications", fewer_notifications),
+    ("bed", "Keep the phone out of bed at night", no_phone_in_bed),
+    ("scroll", "Scroll without a reason one step less", less_scrolling),
+]
 
 
 # ---------- the API ----------
@@ -91,17 +151,55 @@ def news():
 
 @app.post("/api/predict")
 def predict(request: PredictRequest):
-    # one row, same columns and order as training
-    row = pd.DataFrame([request.features.model_dump(by_alias=True)])
-    row = row[FEATURES]
-
-    chance_high = float(model.predict_proba(row)[0][1])
+    chance_high = chance_of_high(request.features.model_dump(by_alias=True))
     level = level_for(chance_high)
     return {
         "probability_high": round(chance_high, 3),
         "level": level,
         "level_name": LEVEL_NAMES[level],
     }
+
+
+@app.post("/api/explain")
+def explain(request: PredictRequest):
+    features = request.features.model_dump(by_alias=True)
+    now = chance_of_high(features)
+
+    changes = []
+    all_together = dict(features)
+    for change_id, text, change in WHAT_IFS:
+        changed = change(features)
+        if changed is None:
+            continue
+        changes.append({"id": change_id, "change": text,
+                        "probability_after": round(chance_of_high(changed), 3)})
+        all_together = change(all_together) or all_together
+
+    # biggest drop first
+    changes.sort(key=lambda c: c["probability_after"])
+    return {
+        "probability_now": round(now, 3),
+        "changes": changes,
+        "all_together": round(chance_of_high(all_together), 3) if changes else round(now, 3),
+    }
+
+
+@app.get("/api/coach")
+def coach_status():
+    return {"ready": bool(coach.api_key())}
+
+
+@app.post("/api/coach")
+def ask_coach(body: CoachRequest, request: Request):
+    features = body.features.model_dump(by_alias=True)
+    # behind Railway's proxy the real visitor IP is in X-Forwarded-For
+    forwarded = request.headers.get("x-forwarded-for", "")
+    visitor = forwarded.split(",")[0].strip() or request.client.host
+    try:
+        answer = coach.ask(body.question, features, chance_of_high(features), visitor)
+    except coach.CoachError as error:
+        return JSONResponse(status_code=error.status, content={"error": error.message})
+    return {"answer": answer}
 
 
 # ---------- the website ----------

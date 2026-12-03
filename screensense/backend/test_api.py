@@ -6,6 +6,7 @@ Run:  python test_api.py
 
 from fastapi.testclient import TestClient
 
+import coach
 import news
 from main import app
 
@@ -28,6 +29,15 @@ HEAVY = {
     "Scrolling Habit": 3, "Sleep Difficulty": 1,
     "Headaches/Week": 5, "Dry/Watery Eyes": 1, "Addiction (1-10)": 10,
     "Anxious/Stressed": 1, "Productivity (1-10)": 2,
+}
+
+
+# a typical heavy-ish user: high risk, but habits can still change it
+MIDDLE = {
+    **CALM,
+    "Screen Time (hrs)": 6.5, "Avg Daily Use (hrs)": 6.5, "Unlocks": 85,
+    "Notifications": 140, "Dark/Bedtime Use": 1, "Scrolling Habit": 2,
+    "Addiction (1-10)": 6, "Dry/Watery Eyes": 1, "Productivity (1-10)": 6,
 }
 
 
@@ -83,6 +93,55 @@ def test_news_failure_returns_empty_list():
     def broken(url):
         raise OSError("no internet")
     assert news.latest_news(fetch=broken) == []
+
+
+def test_explain_shows_which_habit_helps_most():
+    result = client.post("/api/explain", json={"features": MIDDLE}).json()
+    assert result["probability_now"] > 0.7
+    assert len(result["changes"]) == 5
+    drops = [c["probability_after"] for c in result["changes"]]
+    assert drops == sorted(drops)              # biggest drop first
+    assert result["all_together"] < result["probability_now"]
+
+
+def test_explain_calm_person_has_nothing_to_change():
+    result = client.post("/api/explain", json={"features": CALM}).json()
+    assert result["changes"] == []
+
+
+def test_coach_without_key_says_not_set_up():
+    saved = coach.os.environ.pop("GEMINI_API_KEY", None)
+    try:
+        reply = client.post("/api/coach", json={"question": "Hi", "features": HEAVY})
+        assert reply.status_code == 503
+        assert client.get("/api/coach").json() == {"ready": False}
+    finally:
+        if saved:
+            coach.os.environ["GEMINI_API_KEY"] = saved
+
+
+def test_coach_answers_and_uses_the_users_numbers():
+    coach.os.environ["GEMINI_API_KEY"] = "test-key"
+    seen = {}
+    def fake_gemini(prompt):
+        seen["prompt"] = prompt
+        return "Try charging your phone outside the bedroom."
+    answer = coach.ask("How do I sleep better?", HEAVY, 0.9, "1.2.3.4", send=fake_gemini)
+    assert "bedroom" in answer
+    assert "Screen Time (hrs): 10" in seen["prompt"]
+    assert "High risk" in seen["prompt"]
+
+
+def test_coach_rate_limit_per_visitor():
+    coach.os.environ["GEMINI_API_KEY"] = "test-key"
+    answers = []
+    for _ in range(coach.PER_VISITOR_PER_HOUR + 1):
+        try:
+            answers.append(coach.ask("hi", CALM, 0.1, "9.9.9.9", send=lambda p: "ok"))
+        except coach.CoachError as error:
+            answers.append(error.status)
+    assert answers[-1] == 429
+    assert answers.count("ok") == coach.PER_VISITOR_PER_HOUR
 
 
 def test_website_is_served():
