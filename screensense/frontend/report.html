@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your report · ScreenSense</title>
+  <meta name="description" content="Your ScreenSense report: health risk, life clock, body map and a 7-day challenge.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/report.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- ===== Header ===== -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="ScreenSense home">
+        <svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="11" fill="none" stroke="#E4E1D8" stroke-width="4"/>
+          <path d="M14 3A11 11 0 0 1 24.5 17" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        ScreenSense
+      </a>
+
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Open menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+
+      <nav class="main-nav" id="mainNav" aria-label="Main">
+        <a href="report.html" aria-current="page">Report</a>
+        <a href="today.html">Today</a>
+        <a href="alerts.html">App alerts</a>
+        <a class="btn btn-primary btn-sm nav-cta-mobile" href="check.html">New check</a>
+      </nav>
+
+      <a class="btn btn-ghost btn-sm header-cta" href="check.html">New check</a>
+    </div>
+  </header>
+
+  <main id="main" class="report">
+    <div class="container">
+
+      <!-- shown when there is no check yet -->
+      <section class="empty" id="emptyState" hidden>
+        <div class="empty-icon" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+        </div>
+        <h1 class="empty-title">No report yet</h1>
+        <p class="empty-text">Take the 30-second check first. Your report shows up here right after.</p>
+        <a class="btn btn-primary btn-lg" href="check.html">Start the check</a>
+      </section>
+
+      <div id="report" hidden>
+
+        <!-- ===== Title row ===== -->
+        <div class="report-head">
+          <div class="report-head-text">
+            <span class="report-date" id="reportDate">Report</span>
+            <h1 class="report-title">Here's your phone story</h1>
+            <p class="report-lead" id="reportLead"></p>
+          </div>
+          <div class="report-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="pdfBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+              Download PDF
+            </button>
+            <button type="button" class="btn btn-dark btn-sm" id="shareBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+              Share story card
+            </button>
+          </div>
+        </div>
+
+        <!-- ===== Row 1: risk + life clock ===== -->
+        <div class="row-2">
+          <section class="card card-dark risk" aria-labelledby="riskTitle">
+            <div class="card-head">
+              <span class="card-label" id="riskTitle">Health risk</span>
+              <span class="source-tag" id="sourceTag">ML model</span>
+            </div>
+
+            <div class="gauge" role="img" id="gaugeImg" aria-label="">
+              <svg viewBox="0 0 280 160" width="100%" aria-hidden="true">
+                <path class="gauge-track" d="M30 140 A110 110 0 0 1 250 140"/>
+                <path class="gauge-seg seg-low" id="segLow"/>
+                <path class="gauge-seg seg-mid" id="segMid"/>
+                <path class="gauge-seg seg-high" id="segHigh"/>
+                <g id="needle" class="needle">
+                  <line x1="140" y1="140" x2="140" y2="52"/>
+                  <circle cx="140" cy="140" r="10"/>
+                </g>
+              </svg>
+              <div class="gauge-scale" aria-hidden="true"><span>Low</span><span>Moderate</span><span>High</span></div>
+            </div>
+
+            <div class="risk-result">
+              <span class="risk-level" id="riskLevel">High risk</span>
+              <span class="risk-conf" id="riskConf"></span>
+            </div>
+
+            <div class="habit-box">
+              <span class="habit-label">Your biggest habit</span>
+              <span class="habit-name" id="habitName"></span>
+            </div>
+          </section>
+
+          <section class="card clock" aria-labelledby="clockTitle">
+            <div class="card-head">
+              <span class="card-label card-label-teal">Your life clock</span>
+              <span class="card-hint">Each dot is one day</span>
+            </div>
+            <p class="clock-title" id="clockTitle"></p>
+            <div class="year" id="year" role="img" aria-label=""></div>
+            <dl class="clock-stats">
+              <div><dt>Every year</dt><dd id="statDays"></dd></div>
+              <div><dt id="statYearsLabel">From now to 60</dt><dd id="statYears"></dd></div>
+              <div><dt>Back each year with 1 hour less a day</dt><dd id="statBack"></dd></div>
+            </dl>
+          </section>
+        </div>
+
+        <!-- ===== Body map ===== -->
+        <section class="card bodymap" aria-labelledby="bodyTitle">
+          <div class="body-figure">
+            <svg viewBox="0 0 240 330" class="body-svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#F1EFE8"/>
+                  <stop offset="1" stop-color="#E6E3DA"/>
+                </linearGradient>
+              </defs>
+              <ellipse cx="120" cy="318" rx="70" ry="8" fill="#E4E1D8"/>
+              <path d="M84 116 Q120 100 156 116 L170 214 Q120 228 70 214 Z" fill="url(#skin)" stroke="#CFCBC0" stroke-width="2"/>
+              <path d="M82 120 L52 212" stroke="#DAD6CC" stroke-width="16" stroke-linecap="round"/>
+              <path d="M158 120 L188 212" stroke="#DAD6CC" stroke-width="16" stroke-linecap="round"/>
+              <path d="M98 222 L92 306" stroke="#DAD6CC" stroke-width="18" stroke-linecap="round"/>
+              <path d="M142 222 L148 306" stroke="#DAD6CC" stroke-width="18" stroke-linecap="round"/>
+              <rect x="110" y="92" width="20" height="18" rx="6" fill="#E6E3DA"/>
+              <circle cx="120" cy="58" r="40" fill="url(#skin)" stroke="#CFCBC0" stroke-width="2"/>
+            </svg>
+            <!-- hotspots, placed in % of the figure box -->
+            <div class="hotspots" id="hotspots"></div>
+          </div>
+
+          <div class="body-content">
+            <span class="card-label card-label-teal">Body map</span>
+            <h2 class="body-title" id="bodyTitle"></h2>
+            <div class="areas" id="areas" role="tablist" aria-label="Body areas"></div>
+            <div class="area-detail" id="areaDetail" role="tabpanel" aria-live="polite">
+              <span class="area-detail-name" id="detailName"></span>
+              <p class="area-detail-text" id="detailText"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Challenge + fixes ===== -->
+        <div class="row-2">
+          <section class="card card-teal challenge" aria-labelledby="challengeTitle">
+            <span class="card-label">Your 7-day challenge</span>
+            <h2 class="challenge-title" id="challengeTitle"></h2>
+            <p class="challenge-why" id="challengeWhy"></p>
+            <div class="challenge-days" aria-hidden="true">
+              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span>
+            </div>
+            <a class="btn btn-white btn-lg" href="today.html" id="startChallenge">
+              Start challenge
+              <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </section>
+
+          <section class="card fixes" aria-labelledby="fixesTitle">
+            <span class="card-label card-label-teal" id="fixesTitle">Three small fixes</span>
+            <ol class="fix-list" id="fixList"></ol>
+          </section>
+        </div>
+
+        <!-- ===== What went in ===== -->
+        <details class="card inputs">
+          <summary>
+            <span>What went into this report</span>
+            <span class="inputs-sub">The 14 inputs the model saw</span>
+          </summary>
+          <div class="inputs-grid" id="inputsGrid"></div>
+        </details>
+
+        <p class="disclaimer" id="disclaimer">
+          ScreenSense gives guidance, not a medical diagnosis.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- share sheet -->
+  <div class="sheet" id="shareSheet" hidden>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <h2 id="sheetTitle">Your story card</h2>
+        <button type="button" class="sheet-close" id="sheetClose" aria-label="Close">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <img id="storyImg" alt="Your ScreenSense story card">
+      <div class="sheet-actions">
+        <a class="btn btn-primary btn-sm" id="storyDownload" download="screensense-story.png">Download image</a>
+        <button type="button" class="btn btn-ghost btn-sm" id="storyShare" hidden>Share</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="index.html">
+        <svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="11" fill="none" stroke="#E4E1D8" stroke-width="4"/>
+          <path d="M14 3A11 11 0 0 1 24.5 17" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        ScreenSense
+      </a>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="check.html">Start check</a>
+        <a href="report.html">Report</a>
+        <a href="today.html">Today</a>
+        <a href="alerts.html">App alerts</a>
+      </nav>
+      <p class="footer-note">ScreenSense gives guidance, not a medical diagnosis.</p>
+    </div>
+  </footer>
+
+  <script src="js/common.js"></script>
+  <script src="js/score.js"></script>
+  <script src="js/report.js"></script>
+</body>
+</html>

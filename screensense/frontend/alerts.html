@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>App alerts · ScreenSense</title>
+  <meta name="description" content="Tick the apps that waste your time and get a nudge every 15 min, 30 min or 1 hour while one is open. ScreenSense for Android.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/alerts.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="ScreenSense home">
+        <svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="11" fill="none" stroke="#E4E1D8" stroke-width="4"/>
+          <path d="M14 3A11 11 0 0 1 24.5 17" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        ScreenSense
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Open menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="main-nav" id="mainNav" aria-label="Main">
+        <a href="report.html">Report</a>
+        <a href="today.html">Today</a>
+        <a href="alerts.html" aria-current="page">App alerts</a>
+        <a class="btn btn-primary btn-sm nav-cta-mobile" href="check.html">Start check</a>
+      </nav>
+      <a class="btn btn-primary btn-sm header-cta" href="check.html">Start check</a>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ===== Hero: copy + live phone preview ===== -->
+    <section class="alerts-hero">
+      <div class="container hero-split">
+        <div class="hero-copy">
+          <span class="pill">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+            ScreenSense for Android
+          </span>
+          <h1 class="alerts-title">Stop the scroll while it's happening.</h1>
+          <p class="alerts-lead">Tick the apps that eat your time. While one is open, ScreenSense sends a nudge every 15 min, 30 min or 1 hour, with how long you've spent there today.</p>
+
+          <ol class="setup">
+            <li>
+              <span class="setup-num">1</span>
+              <div>
+                <span class="setup-title">Install the app</span>
+                <span class="setup-text">Download the APK and open it on your Android phone. Allow "install from this source" if Android asks.</span>
+              </div>
+            </li>
+            <li>
+              <span class="setup-num">2</span>
+              <div>
+                <span class="setup-title">Allow usage access</span>
+                <span class="setup-text">One switch in Settings. It lets the app see which app is open, nothing inside it.</span>
+              </div>
+            </li>
+            <li>
+              <span class="setup-num">3</span>
+              <div>
+                <span class="setup-title">Tick apps and pick a time</span>
+                <span class="setup-text">Just like the preview on this page. Change it any time.</span>
+              </div>
+            </li>
+          </ol>
+
+          <div class="download">
+            <a class="btn btn-dark btn-lg" id="apkBtn" href="downloads/screensense.apk" download>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+              <span id="apkText">Download for Android (APK)</span>
+            </a>
+            <span class="download-note" id="apkNote">Free · no login · works offline</span>
+          </div>
+        </div>
+
+        <!-- phone with live settings -->
+        <div class="phone-wrap">
+          <div class="phone" aria-label="Preview of the app's alert settings">
+            <div class="phone-notch" aria-hidden="true"></div>
+            <div class="phone-screen">
+              <div class="ph-head">
+                <span class="ph-title">App alerts</span>
+                <span class="ph-sub">Preview · example times</span>
+              </div>
+
+              <fieldset class="ph-group">
+                <legend>Apps to watch</legend>
+                <div class="app-list" id="appList"></div>
+              </fieldset>
+
+              <fieldset class="ph-group">
+                <legend>Nudge me every</legend>
+                <div class="interval" id="interval"></div>
+              </fieldset>
+
+              <div class="ph-foot" id="phFoot"></div>
+            </div>
+          </div>
+
+          <!-- floating notification -->
+          <div class="notif" id="notif" aria-live="polite">
+            <span class="notif-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="none" stroke="#5FB3A8" stroke-width="4"/><path d="M14 4A10 10 0 0 1 23.5 17" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+            </span>
+            <span class="notif-body">
+              <span class="notif-meta">ScreenSense · now</span>
+              <span class="notif-title" id="notifTitle"></span>
+              <span class="notif-text" id="notifText"></span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== How the nudges build up ===== -->
+    <section class="build">
+      <div class="container">
+        <div class="section-top">
+          <h2 class="section-h">How the nudges build up</h2>
+          <p class="section-p" id="buildLead">Each nudge says a little more, so it's easy to stop early and hard to ignore later.</p>
+        </div>
+        <ol class="timeline" id="timeline"></ol>
+      </div>
+    </section>
+
+    <!-- ===== FAQ ===== -->
+    <section class="faq">
+      <div class="container faq-grid">
+        <div class="section-top">
+          <h2 class="section-h">Good questions</h2>
+          <p class="section-p">What the app can see, and what it can't.</p>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>Why an app? Why can't the website do this?</summary>
+            <p>A website only knows what happens inside its own tab. To notice that Instagram has been open for 30 minutes, something has to run on the phone itself, so this part is a small Android app.</p>
+          </details>
+          <details>
+            <summary>Can it read my messages or what I watch?</summary>
+            <p>No. Usage access only tells the app which app is open and for how long. It can't see messages, photos, posts or videos, and nothing is uploaded.</p>
+          </details>
+          <details>
+            <summary>Does it work on iPhone?</summary>
+            <p>Not for now. iPhone doesn't let apps see which other app is open. On iPhone, use the website: the check, your report and the Today page all work.</p>
+          </details>
+          <details>
+            <summary>Will it drain my battery?</summary>
+            <p>It checks the open app about once a minute, which uses very little power. Android shows a small "ScreenSense is active" note while it runs.</p>
+          </details>
+          <details>
+            <summary>How do I stop it?</summary>
+            <p>Untick every app, or switch alerts off in the app. Uninstalling it removes everything.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="index.html">
+        <svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="11" fill="none" stroke="#E4E1D8" stroke-width="4"/>
+          <path d="M14 3A11 11 0 0 1 24.5 17" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        ScreenSense
+      </a>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="check.html">Start check</a>
+        <a href="report.html">Report</a>
+        <a href="today.html">Today</a>
+        <a href="alerts.html">App alerts</a>
+      </nav>
+      <p class="footer-note">ScreenSense gives guidance, not a medical diagnosis.</p>
+    </div>
+  </footer>
+
+  <script src="js/common.js"></script>
+  <script src="js/alerts.js"></script>
+</body>
+</html>
