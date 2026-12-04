@@ -1,18 +1,26 @@
-// phone3d.js: makes a floating 3D phone (Three.js) inside a holder div
+// phone3d.js: one 3D phone (Three.js) that travels down the page
 //
-//   createPhone(holder, options)
-//     screen   → what to draw on the phone's screen (see phone-screens.js)
-//     turn     → base rotation of the phone, e.g. { x: 0.08, y: -0.38 }
-//     onScroll → (progress 0..1 while the holder passes the screen)
-//                returns extra rotation/lift, so the phone moves as you scroll
+//   createStagePhone(stage, screens)
 //
-// The phone tilts towards the mouse and lifts a little on hover.
-// It only draws while it is on screen, to save battery.
-// Returns null if WebGL isn't available (the page keeps its flat version).
+// The phone is drawn on a full-screen layer (stage). The page has empty
+// .phone-slot boxes; the phone glides to the slot nearest the middle of
+// the window and shows that slot's screen (data-screen="clock", ...).
+// data-side="right" turns the phone towards text on its left, and
+// data-side="left" the other way.
+//
+// It also tilts towards the mouse, lifts a little on hover and leans
+// when you scroll. Returns false if WebGL isn't available.
 
 import * as THREE from "../vendor/three.module.min.js";
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const PHONE_W = 0.76, PHONE_H = 1.56, DEPTH = 0.08;
+const SCREEN_W = 0.70, SCREEN_H = 1.50;
+const CAMERA_Z = 4;
+const VIEW_H = 2 * CAMERA_Z * Math.tan((30 / 2) * Math.PI / 180); // world height the camera sees
+
+const TURN = { right: -0.32, left: 0.32, center: -0.18 };
 
 export function webglWorks() {
   try {
@@ -23,32 +31,41 @@ export function webglWorks() {
   }
 }
 
-export function createPhone(holder, { screen, turn = { x: 0.08, y: -0.38 }, distance = 3.6, onScroll }) {
-  if (!holder || !webglWorks()) return null;
+// the visible slot closest to the middle of the window
+export function pickSlot() {
+  const middle = window.innerHeight / 2;
+  let best = null, bestGap = Infinity;
+  document.querySelectorAll(".phone-slot").forEach((slot) => {
+    const r = slot.getBoundingClientRect();
+    if (!r.height || !slot.offsetParent) return; // hidden on this screen size
+    const gap = Math.abs(r.top + r.height / 2 - middle);
+    if (gap < bestGap) { best = slot; bestGap = gap; }
+  });
+  return best;
+}
 
-  // ---------- scene, camera, renderer ----------
+export function createStagePhone(stage, screens) {
+  if (!stage || !webglWorks()) return false;
+
+  // ---------- scene ----------
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  camera.position.set(0, 0, distance);
+  camera.position.set(0, 0, CAMERA_Z);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  holder.appendChild(renderer.domElement);
+  stage.appendChild(renderer.domElement);
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.7));
   const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
   keyLight.position.set(2, 3, 4);
   scene.add(keyLight);
   const rim = new THREE.PointLight(0x5fb3a8, 14, 10); // teal edge light
-  rim.position.set(-2.2, 1.2, -1);
   scene.add(rim);
 
   // ---------- the phone: body + screen ----------
-
-  const PHONE_W = 0.76, PHONE_H = 1.56, DEPTH = 0.08;
-  const SCREEN_W = 0.70, SCREEN_H = 1.50;
 
   const phone = new THREE.Group();
   scene.add(phone);
@@ -62,7 +79,6 @@ export function createPhone(holder, { screen, turn = { x: 0.08, y: -0.38 }, dist
   body.position.z = -DEPTH / 2;
   phone.add(body);
 
-  // the screen is a 2D canvas used as a texture
   const canvas = document.createElement("canvas");
   canvas.width = 600;
   canvas.height = 1286;
@@ -77,103 +93,163 @@ export function createPhone(holder, { screen, turn = { x: 0.08, y: -0.38 }, dist
   screenMesh.position.z = DEPTH / 2 + 0.014;
   phone.add(screenMesh);
 
-  phone.rotation.set(turn.x, turn.y, 0.04);
-
   // ---------- size ----------
 
+  let W = 1, H = 1;
   function resize() {
-    const { width, height } = holder.getBoundingClientRect();
-    if (!width || !height) return;
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    // step back on narrow screens so the whole phone fits
-    camera.position.z = camera.aspect < 0.75 ? distance * 1.2 : distance;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
     camera.updateProjectionMatrix();
   }
-  new ResizeObserver(resize).observe(holder);
+  window.addEventListener("resize", resize);
   resize();
 
-  // ---------- mouse: tilt towards it, lift on hover ----------
+  // pixels on screen → position in the 3D world (at depth 0)
+  const toWorldX = (px) => ((px - W / 2) / H) * VIEW_H;
+  const toWorldY = (py) => (-(py - H / 2) / H) * VIEW_H;
 
-  const mouse = { x: 0, y: 0 };
-  let hovering = false;
-  const area = holder.closest("section") || holder;
-  area.addEventListener("pointermove", (e) => {
-    const r = holder.getBoundingClientRect();
-    mouse.x = Math.max(-1.5, Math.min(1.5, ((e.clientX - r.left) / r.width - 0.5) * 2));
-    mouse.y = Math.max(-1.5, Math.min(1.5, ((e.clientY - r.top) / r.height - 0.5) * 2));
-  });
-  area.addEventListener("pointerleave", () => { mouse.x = 0; mouse.y = 0; });
-  holder.addEventListener("pointerenter", () => { hovering = true; });
-  holder.addEventListener("pointerleave", () => { hovering = false; });
+  // ---------- mouse and scroll ----------
 
-  // how far the holder has travelled through the window: 0 → 1
-  function scrollProgress() {
-    const r = holder.getBoundingClientRect();
-    const h = window.innerHeight;
-    return Math.max(0, Math.min(1, (h - r.top) / (h + r.height)));
+  const mouse = { x: -1, y: -1 };
+  window.addEventListener("pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  document.addEventListener("pointerleave", () => { mouse.x = -1; mouse.y = -1; });
+
+  let lastScroll = window.scrollY;
+  let lean = 0; // tilt from scrolling, fades out
+
+  // ---------- which screen is showing ----------
+
+  let current = null, previous = null, fade = 1;
+  function showScreen(name) {
+    if (!screens[name] || current === screens[name]) return;
+    previous = current;
+    current = screens[name];
+    current.reset();
+    if (reduceMotion) current.still();
+    fade = previous ? 0 : 1;
   }
 
-  // ---------- drawing ----------
+  // ---------- every frame ----------
 
+  const now = { x: 0, y: 0, scale: 0.0001, turn: TURN.right };
+  let first = true;
   const clock = new THREE.Clock();
-  let time = 0;
-  let running = false;
-
-  function render(dt) {
-    screen.draw(ctx, canvas.width, canvas.height, time, dt);
-    texture.needsUpdate = true;
-
-    const extra = onScroll ? onScroll(scrollProgress()) : { x: 0, y: 0, lift: 0 };
-    const lift = hovering ? 1.05 : 1;
-
-    phone.position.y = Math.sin(time * 1.2) * 0.035 + (extra.lift || 0);
-    phone.rotation.y += (turn.y + (extra.y || 0) + mouse.x * 0.3 - phone.rotation.y) * 0.06;
-    phone.rotation.x += (turn.x + (extra.x || 0) + mouse.y * 0.18 - phone.rotation.x) * 0.06;
-    phone.scale.setScalar(phone.scale.x + (lift - phone.scale.x) * 0.1);
-    rim.intensity += ((hovering ? 26 : 14) - rim.intensity) * 0.08;
-
-    renderer.render(scene, camera);
-  }
 
   function frame() {
-    if (!running) return;
     const dt = Math.min(clock.getDelta(), 0.05);
-    time += dt;
-    render(dt);
-    requestAnimationFrame(frame);
-  }
+    const slot = pickSlot();
 
-  function play() {
-    if (running) return;
-    running = true;
-    clock.getDelta();
-    requestAnimationFrame(frame);
-  }
+    if (slot) {
+      showScreen(slot.dataset.screen);
+      const r = slot.getBoundingClientRect();
 
-  const ready = (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-    resize();
-    if (reduceMotion) {
-      // still picture; redrawn only when asked (e.g. the slider moves)
-      time = screen.stillTime || 0;
-      phone.rotation.set(turn.x, turn.y, 0.04);
-      render(10);
-      return;
+      // where the phone should be, and how big, to fill its slot
+      const target = {
+        x: toWorldX(r.left + r.width / 2),
+        y: toWorldY(r.top + r.height / 2),
+        scale: Math.min((r.height * 0.92 / H) * VIEW_H / PHONE_H, (r.width * 0.9 / H) * VIEW_H / PHONE_W),
+        turn: TURN[slot.dataset.side] ?? TURN.right,
+      };
+
+      if (first) {
+        // entrance: start a bit lower and smaller
+        Object.assign(now, target, { y: target.y - 0.35, scale: target.scale * 0.8 });
+        first = false;
+      }
+
+      const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7); // glide speed
+      const kPos = reduceMotion ? 1 : 1 - Math.exp(-dt * 14); // follow scrolling closely
+      now.x += (target.x - now.x) * k;
+      now.y += (target.y - now.y) * kPos;
+      now.turn += (target.turn - now.turn) * k;
+
+      const hovering = mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
+      now.scale += (target.scale * (hovering ? 1.03 : 1) - now.scale) * k;
+
+      // mouse tilt, relative to the slot
+      const mx = mouse.x < 0 ? 0 : clamp(((mouse.x - (r.left + r.width / 2)) / r.width) * 2, -1.2, 1.2);
+      const my = mouse.y < 0 ? 0 : clamp(((mouse.y - (r.top + r.height / 2)) / r.height) * 2, -1.2, 1.2);
+
+      // lean while scrolling
+      const scrolled = window.scrollY - lastScroll;
+      lastScroll = window.scrollY;
+      if (!reduceMotion) lean += (clamp(scrolled * 0.006, -0.35, 0.35) - lean) * 0.12;
+
+      const float = reduceMotion ? 0 : Math.sin(clock.elapsedTime * 1.2) * 0.02 * now.scale;
+      phone.position.set(now.x, now.y + float, 0);
+      phone.scale.setScalar(now.scale);
+      phone.rotation.y += (now.turn + mx * 0.28 - phone.rotation.y) * 0.08;
+      phone.rotation.x += (0.06 + my * 0.16 + lean - phone.rotation.x) * 0.08;
+      phone.rotation.z = 0.03;
+
+      rim.position.set(now.x - 2.2 * now.scale, now.y + 1.2 * now.scale, -1);
+      rim.intensity += ((hovering ? 26 : 14) - rim.intensity) * 0.08;
     }
-    new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) play();
-      else running = false;
-    }).observe(holder);
-  });
 
-  return {
-    ready,
-    // for reduced motion: draw one new frame after the content changes
-    refresh() { if (!running) render(10); },
-  };
+    // draw the screen; cross-fade when it changes
+    if (current) {
+      const step = reduceMotion ? 0 : dt;
+      if (previous && fade < 1) {
+        previous.draw(ctx, canvas.width, canvas.height, step);
+        fade = Math.min(1, fade + dt * 3.5);
+        ctx.globalAlpha = reduceMotion ? 1 : fade;
+        current.draw(ctx, canvas.width, canvas.height, step);
+        ctx.globalAlpha = 1;
+        if (fade >= 1 || reduceMotion) previous = null;
+      } else {
+        current.draw(ctx, canvas.width, canvas.height, step);
+      }
+      texture.needsUpdate = true;
+    }
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(frame));
+  return true;
 }
 
-// ---------- shape helpers ----------
+// ---------- no WebGL: flat phones with the same screens ----------
+
+export function createFlatPhones(makeScreens) {
+  const phones = [...document.querySelectorAll(".phone-slot")].map((slot) => {
+    const c = document.createElement("canvas");
+    c.width = 600;
+    c.height = 1286;
+    slot.appendChild(c);
+    slot.classList.add("is-flat");
+    return { slot, ctx: c.getContext("2d"), screens: makeScreens(), name: null };
+  });
+
+  let last = performance.now();
+  function frame(t) {
+    const dt = Math.min((t - last) / 1000, 0.05);
+    last = t;
+    phones.forEach((p) => {
+      if (!p.slot.offsetParent) return;
+      const r = p.slot.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) return; // off screen
+      const name = p.slot.dataset.screen;
+      if (name !== p.name) {
+        p.name = name;
+        p.screens[name].reset();
+        if (reduceMotion) p.screens[name].still();
+      }
+      p.screens[name].draw(p.ctx, 600, 1286, reduceMotion ? 0 : dt);
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- helpers ----------
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
 
 function roundedRect(w, h, r) {
   const s = new THREE.Shape();

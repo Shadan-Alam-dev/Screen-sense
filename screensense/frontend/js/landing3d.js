@@ -1,50 +1,58 @@
-// landing3d.js: the two 3D phones on the landing page
+// landing3d.js: the landing page's scroll story
 //
-//   hero phone → shows the life clock; the slider below changes it.
-//                Turns away as you scroll down.
-//   band phone → feed + ScreenSense alert. Turns to face you as the
-//                "Android app" section comes up.
-//
-// Without WebGL, the flat life clock card and notification cards stay.
+// 1. Starts the 3D phone (phone3d.js) with its screens (phone-screens.js).
+//    Without WebGL, each slot gets a flat phone instead.
+// 2. "How it works": while you scroll through it, the section stays on
+//    screen and the chapters on the right change one by one
+//    (step 1, 2, 3, Android app). The phone on the left shows the
+//    screen for the chapter that is showing.
 
-import { createPhone } from "./phone3d.js";
-import { lifeClockScreen, feedScreen } from "./phone-screens.js";
+import { createStagePhone, createFlatPhones } from "./phone3d.js";
+import { makeScreens } from "./phone-screens.js";
 
-// ---------- hero ----------
+// ---------- 1. the phone ----------
 
-const heroHolder = document.getElementById("heroPhone");
-const clockScreen = lifeClockScreen();
-if (window.SSLifeClock) clockScreen.set(window.SSLifeClock);
-
-const heroPhone = createPhone(heroHolder, {
-  screen: clockScreen,
-  turn: { x: 0.05, y: -0.3 },
-  distance: 3.3,
-  onScroll: (progress) => {
-    const away = Math.max(0, progress - 0.5) * 2; // 0 at the top, 1 when leaving
-    return { y: away * 1.3, x: -away * 0.35, lift: away * 0.12 };
-  },
-});
-
-if (heroPhone) {
-  heroHolder.closest(".hero-visual").classList.add("has-3d");
-  window.addEventListener("lifeclock", (e) => {
-    clockScreen.set(e.detail);
-    heroPhone.refresh();
-  });
+const stage = document.getElementById("phoneStage");
+if (!createStagePhone(stage, makeScreens())) {
+  stage.remove();
+  createFlatPhones(makeScreens);
 }
 
-// ---------- Android band ----------
+// ---------- 2. chapters ----------
 
-const bandHolder = document.getElementById("phone3d");
-const bandPhone = createPhone(bandHolder, {
-  screen: feedScreen(),
-  turn: { x: 0.08, y: -0.38 },
-  distance: 3.6,
-  onScroll: (progress) => {
-    const side = Math.max(0, 0.45 - progress) / 0.45; // 1 while coming in, 0 when in place
-    return { y: -side * 1.2, x: side * 0.2 };
-  },
-});
+const track = document.getElementById("storyTrack");
+const storySlot = document.getElementById("storySlot");
+const chapters = [...document.querySelectorAll(".chapter")];
+const bars = [...document.querySelectorAll(".story-progress li")];
+let shown = -1;
 
-if (bandPhone) bandHolder.closest(".band-visual").classList.add("has-3d");
+function updateChapters() {
+  // on phones the chapters are just stacked, nothing to do
+  if (!storySlot.offsetParent) {
+    chapters.forEach((c) => c.removeAttribute("inert"));
+    shown = -1;
+    return;
+  }
+
+  // how far we are through the tall track: 0 → 1
+  const r = track.getBoundingClientRect();
+  const sticky = track.firstElementChild.offsetHeight;
+  const progress = Math.min(1, Math.max(0, -r.top / (r.height - sticky)));
+  const index = Math.min(chapters.length - 1, Math.floor(progress * chapters.length));
+  if (index === shown) return;
+  shown = index;
+
+  chapters.forEach((c, i) => {
+    c.classList.toggle("is-active", i === index);
+    c.classList.toggle("is-past", i < index);
+    // hidden chapters can't be reached with the Tab key
+    if (i === index) c.removeAttribute("inert");
+    else c.setAttribute("inert", "");
+  });
+  bars.forEach((b, i) => b.classList.toggle("is-active", i <= index));
+  storySlot.dataset.screen = chapters[index].dataset.screen;
+}
+
+window.addEventListener("scroll", updateChapters, { passive: true });
+window.addEventListener("resize", updateChapters);
+updateChapters();
