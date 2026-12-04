@@ -172,3 +172,7 @@
   color: var(--ink-2);
   padding: 4px 0 8px;
 }
+
+/* dark mode */
+[data-theme="dark"] .coach-msg-error { background: #3A211A; color: #F5B7A3; }
+[data-theme="dark"] .whatif-before { background: #5A3428; }

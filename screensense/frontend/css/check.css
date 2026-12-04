@@ -154,6 +154,7 @@
   background: var(--teal-soft);
 }
 .drop.is-over .drop-label { transform: scale(1.01); }
+[data-theme="dark"] .drop-label { border-color: #2E5650; background: #12201F; }
 .drop-input:focus-visible + .drop-label {
   outline: 3px solid var(--teal);
   outline-offset: 3px;
@@ -162,7 +163,7 @@
   width: 52px;
   height: 52px;
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
   color: var(--teal);
   display: flex;
   align-items: center;
@@ -191,7 +192,7 @@
   object-position: top;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--surface);
 }
 .shot-info {
   flex: 1;
@@ -332,7 +333,7 @@
   padding: 0 44px 0 14px;
   border-radius: 12px;
   border: 1.5px solid var(--line-2);
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 20px;
@@ -437,7 +438,7 @@
   padding: 0 16px;
   border-radius: 999px;
   border: 1.5px solid var(--line-2);
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   font-size: 15px;
   font-weight: 500;
@@ -496,3 +497,7 @@
   .chips { padding-left: 0; }
   .submit-row .btn { width: 100%; }
 }
+
+/* dark mode: light tints made darker */
+[data-theme="dark"] .field.is-auto input { background: #12201F; }
+[data-theme="dark"] .q.is-missing { background: #2A1A15; }

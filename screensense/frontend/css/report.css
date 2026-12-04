@@ -274,7 +274,7 @@
   padding: 10px 14px;
   border-radius: 14px;
   border: 1.5px solid var(--line);
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   font-family: var(--font-body);
   text-align: left;
@@ -394,7 +394,7 @@
   overflow: hidden;
 }
 .input-cell {
-  background: #fff;
+  background: var(--surface);
   padding: 14px 30px;
   display: flex;
   flex-direction: column;
