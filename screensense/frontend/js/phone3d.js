@@ -98,10 +98,19 @@ export function createStagePhone(stage, screens) {
 
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({ map: radialTexture("21, 24, 29"), transparent: true, opacity: 0.35, depthWrite: false })
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false })
   );
   shadow.renderOrder = -1;
   scene.add(shadow);
+
+  // light mode only: a morning sun right behind the phone
+  // (white core, peach and orange rings, fading out)
+  const sun = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: sunTexture(), transparent: true, depthWrite: false })
+  );
+  sun.renderOrder = -4;
+  scene.add(sun);
 
   // light rays behind everything, turning very slowly
   const rays = new THREE.Mesh(
@@ -116,16 +125,18 @@ export function createStagePhone(stage, screens) {
   // (pale light doesn't show on a cream page). Switches with the toggle.
   const RAYS = {
     dark: raysTexture("255, 236, 190", "240, 205, 140", 1),
-    light: raysTexture("255, 160, 80", "255, 186, 110", 1.25),
+    light: raysTexture("255, 150, 70", "255, 176, 96", 1.5),
   };
   const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
   const GLOW = { dark: radialTexture("95, 179, 168"), light: radialTexture("255, 170, 100") };
+  const SHADOW = { dark: radialTexture("0, 0, 0"), light: radialTexture("150, 80, 40") };
   function matchTheme() {
     const mode = isDark() ? "dark" : "light";
     rays.material.map = RAYS[mode];
     glow.material.map = GLOW[mode];
-    rays.material.needsUpdate = true;
-    glow.material.needsUpdate = true;
+    shadow.material.map = SHADOW[mode];
+    sun.visible = mode === "light";   // day: sun behind the phone; night: no sun
+    [rays, glow, shadow].forEach((m) => { m.material.needsUpdate = true; });
   }
   matchTheme();
   new MutationObserver(matchTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -289,6 +300,8 @@ export function createStagePhone(stage, screens) {
       glow.position.set(now.x * behind(-0.6), (now.y + float) * behind(-0.6), -0.6);
       glow.scale.setScalar(now.scale * 2.9 * breathe);
       glow.material.opacity += ((hovering ? 0.95 : 0.7) - glow.material.opacity) * 0.08;
+      sun.position.set(now.x * behind(-1), (now.y + float) * behind(-1), -1);
+      sun.scale.setScalar(now.scale * 2.6 * breathe);
       rays.position.set(now.x * behind(-0.9), (now.y + float) * behind(-0.9), -0.9);
       rays.scale.setScalar(now.scale * 3.1 * breathe);
       if (!reduceMotion) rays.rotation.z += dt * 0.05;
@@ -390,6 +403,24 @@ function raysTexture(coreRgb, rayRgb, power) {
   core.addColorStop(0, `rgba(${coreRgb}, ${0.8 * power})`);
   core.addColorStop(1, `rgba(${coreRgb}, 0)`);
   ctx.fillStyle = core;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// the morning sun: bright white middle, warm rings, see-through edge
+function sunTexture() {
+  const size = 512, c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, "rgba(255, 255, 255, 1)");
+  g.addColorStop(0.2, "rgba(255, 247, 230, 0.95)");
+  g.addColorStop(0.42, "rgba(255, 206, 150, 0.6)");
+  g.addColorStop(0.7, "rgba(255, 166, 96, 0.2)");
+  g.addColorStop(1, "rgba(255, 166, 96, 0)");
+  ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
