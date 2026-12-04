@@ -201,26 +201,39 @@ a { color: var(--teal); }
   justify-content: center;
 }
 
+/* text only screen readers hear */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* ---------- footer ---------- */
 
 .site-footer {
   border-top: 1px solid var(--line);
-  padding: 36px 0 44px;
+  padding: 40px 0 48px;
   color: var(--muted);
   font-size: 14px;
+  line-height: 1.6;
 }
 .footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 32px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 16px 64px;
 }
 .footer-inner .brand { font-size: 18px; }
-.footer-note { max-width: 620px; }
-.footer-links { display: flex; flex-wrap: wrap; gap: 8px 28px; }
-.footer-links a { color: var(--ink-2); text-decoration: none; font-weight: 500; }
-.footer-links a:hover { color: var(--teal); }
+.footer-note { max-width: 680px; display: grid; gap: 8px; }
+.footer-note p { margin: 0; }
+.footer-note strong { color: var(--ink); font-weight: 600; }
+.footer-small { font-size: 13px; }
+@media (max-width: 720px) {
+  .footer-inner { grid-template-columns: 1fr; }
+}
 
 
 /* ---------- shared: cards, extra buttons, sheets (report, today, alerts) ---------- */
