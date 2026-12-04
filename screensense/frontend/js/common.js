@@ -13,9 +13,7 @@
 
   function showTheme(theme) {
     root.setAttribute("data-theme", theme);
-    if (themeButton) {
-      themeButton.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
-    }
+    if (themeButton) themeButton.setAttribute("aria-checked", String(theme === "dark"));
   }
 
   if (themeButton) {
