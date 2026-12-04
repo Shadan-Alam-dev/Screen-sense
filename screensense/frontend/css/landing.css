@@ -1,27 +1,35 @@
 /* landing.css: page 1 only
-   One 3D phone (js/landing3d.js) is drawn on .phone-stage and moves
-   to whichever .phone-slot box is on screen. The slots are empty
-   boxes that only reserve space for it. */
+   One 3D phone (js/phone3d.js) is drawn on .phone-stage and slides
+   from one .phone-slot box to the next as you scroll. The slots are
+   empty boxes that only reserve space for it. */
 
 /* ---------- hero ---------- */
 
-.hero {
-  position: relative;
-  overflow: hidden;
-  padding: 72px 0 96px;
+/* every section is one screen tall, on the same background */
+.hero, .how, .final {
+  min-height: calc(100vh - var(--header-h));
+  display: flex;
+  align-items: center;
+  padding: 24px 0;
 }
-.hero::before {
-  /* soft teal glow behind the phone */
-  content: "";
-  position: absolute;
-  right: -200px;
-  top: 40px;
-  width: 640px;
-  height: 640px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(95, 179, 168, 0.25), rgba(95, 179, 168, 0));
-  pointer-events: none;
+.hero > .container, .how > .container, .final > .container { width: 100%; }
+
+/* one phone size everywhere: most of the screen height */
+.phone-slot { height: min(780px, calc(100vh - var(--header-h) - 40px)); min-height: 480px; }
+
+/* wide screens: the text comes in line by line as the phone arrives.
+   phone3d.js sets --arrive (0 → 1) on each section, landing3d.js gives
+   each line a .rise class and its place in the queue (--i). */
+@media (min-width: 901px) {
+  .phone-story section { --arrive: 0; }
+  .phone-story .rise {
+    --show: clamp(0, calc((var(--arrive) - 0.3 - var(--i, 0) * 0.07) * 3.5), 1);
+    opacity: var(--show);
+    transform: translateY(calc((1 - var(--show)) * 26px));
+    filter: blur(calc((1 - var(--show)) * 6px));
+  }
 }
+
 
 .hero-grid {
   position: relative;
@@ -103,7 +111,6 @@
 }
 .hero-trust svg { color: var(--teal); }
 
-.hero-slot { height: min(640px, calc(100vh - 150px)); min-height: 480px; }
 
 /* ---------- the phone ---------- */
 
@@ -156,91 +163,92 @@
 
 /* ---------- how it works: phone left, steps right ---------- */
 
-.how {
-  padding: 96px 0;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-}
 .how-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 64px;
   align-items: center;
 }
-.how-slot { height: min(620px, calc(100vh - var(--header-h) - 120px)); min-height: 460px; }
 .how-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 28px; }
 .how-copy .section-head { margin-bottom: 0; }
 
+/* the steps sit on a thin line; a teal line slides down to the lit one */
 .step-tabs {
+  --step: 0;
   list-style: none;
   margin: 0;
   padding: 0;
   width: 100%;
+  position: relative;
   display: grid;
-  gap: 10px;
+  gap: 4px;
+}
+.step-tabs::before,
+.step-tabs::after {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 32px;
+  width: 2px;
+  border-radius: 1px;
+}
+.step-tabs::before { bottom: 32px; background: var(--line); }
+.step-tabs::after {
+  height: calc(var(--step) * (100% - 64px) / 2);
+  background: var(--teal);
+  transition: height .7s cubic-bezier(.65, 0, .35, 1);
 }
 .step-tab {
   position: relative;
   width: 100%;
   display: flex;
   align-items: flex-start;
-  gap: 16px;
-  padding: 18px 20px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: transparent;
+  gap: 18px;
+  padding: 14px 0;
+  border: 0;
+  background: none;
   text-align: left;
   font: inherit;
   color: inherit;
   cursor: pointer;
-  overflow: hidden;
-  transition: background .25s, border-color .25s, box-shadow .25s;
-}
-.step-tab:hover { background: var(--bg); }
-.step-tab.is-active {
-  background: var(--bg);
-  border-color: var(--line);
-  box-shadow: 0 14px 34px -24px rgba(21, 24, 29, 0.35);
 }
 .step-tab-num {
+  position: relative;
+  z-index: 1;
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--line);
-  color: var(--ink-2);
+  border: 1.5px solid var(--line-2);
+  background: var(--bg);
+  color: var(--muted);
   font-family: var(--font-display);
   font-weight: 600;
-  transition: background .25s, color .25s;
+  transition: background .4s, color .4s, border-color .4s, box-shadow .4s;
 }
-.step-tab.is-active .step-tab-num { background: var(--teal); color: #fff; }
-.step-tab-body { display: flex; flex-direction: column; gap: 4px; }
-.step-tab-title { font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--ink); }
-.step-tab-text { font-size: 15px; line-height: 1.5; color: var(--ink-2); }
-
-/* thin bar that fills while a step is showing */
-.step-tab-timer {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  width: 100%;
+.step-tab.is-active .step-tab-num {
   background: var(--teal);
-  transform: scaleX(0);
-  transform-origin: left;
+  border-color: var(--teal);
+  color: #fff;
+  box-shadow: 0 0 0 6px rgba(15, 118, 110, 0.12);
 }
-.step-tab.is-active .step-tab-timer { animation: step-timer var(--step-time, 5s) linear forwards; }
-.step-tabs.is-paused .step-tab-timer { animation: none; transform: scaleX(0); }
-@keyframes step-timer { to { transform: scaleX(1); } }
+.step-tab-body { display: flex; flex-direction: column; gap: 4px; padding-top: 5px; }
+.step-tab-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: color .4s;
+}
+.step-tab-text { font-size: 15px; line-height: 1.5; color: var(--muted); transition: color .4s; }
+.step-tab.is-active .step-tab-title,
+.step-tab:hover .step-tab-title { color: var(--ink); }
+.step-tab.is-active .step-tab-text { color: var(--ink-2); }
 
 /* ---------- last section ---------- */
 
-.final {
-  padding: 96px 0 128px;
-  border-top: 1px solid var(--line);
-}
 .final-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -250,21 +258,20 @@
 .final-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
 .final-copy .section-lead { max-width: 520px; }
 .final-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
-.final-slot { height: min(460px, calc(100vh - 420px)); min-height: 380px; }
 
 /* ---------- phones and tablets: phone above the text ---------- */
 
 @media (max-width: 900px) {
   .hero-grid, .how-grid, .final-grid { grid-template-columns: 1fr; gap: 32px; }
-  .hero-slot, .how-slot, .final-slot { height: 480px; min-height: 0; }
+  .hero, .how, .final { min-height: 0; padding: 56px 0; }
+  .phone-slot { height: 480px; min-height: 0; }
   .final-slot { order: -1; }
 }
 
 @media (max-width: 640px) {
-  .hero { padding: 40px 0 48px; }
+  .hero, .how, .final { padding: 40px 0; }
   .hero-lead { font-size: 17px; }
   .hero-actions .btn, .how-copy > .btn, .final-actions .btn { width: 100%; }
   .final-actions { width: 100%; }
-  .how, .final { padding: 64px 0; }
-  .hero-slot, .how-slot, .final-slot { height: 440px; }
+  .phone-slot { height: 440px; }
 }

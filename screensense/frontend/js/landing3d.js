@@ -3,14 +3,27 @@
 // 1. Starts the 3D phone (phone3d.js) with its screens (phone-screens.js).
 //    Without WebGL, each slot gets a flat phone instead.
 // 2. "How it works": the three steps take turns. The lit step's screen
-//    shows on the phone, and after a few seconds the next one lights up.
+//    shows on the phone, and every few seconds the next one lights up
+//    (a teal line slides down to it).
 //    Clicking or hovering a step shows it straight away.
 
 import { createStagePhone, createFlatPhones } from "./phone3d.js";
 import { makeScreens } from "./phone-screens.js";
 
-const STEP_SECONDS = 5;
+const STEP_SECONDS = 6;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------- 0. text lines that come in one after another ----------
+
+function queue(lines) {
+  lines.forEach((line, i) => {
+    line.classList.add("rise");
+    line.style.setProperty("--i", i);
+  });
+}
+queue([...document.querySelector(".hero-copy").children]);
+queue([...document.querySelectorAll(".how-copy .section-head > *, .step-tabs > li")]);
+queue([...document.querySelector(".final-copy").children]);
 
 // ---------- 1. the phone ----------
 
@@ -25,7 +38,6 @@ if (!createStagePhone(stage, makeScreens())) {
 const list = document.getElementById("stepTabs");
 const tabs = [...list.querySelectorAll(".step-tab")];
 const howSlot = document.getElementById("howSlot");
-list.style.setProperty("--step-time", `${STEP_SECONDS}s`);
 
 let current = 0;
 let timer = null;
@@ -36,19 +48,14 @@ function showStep(index) {
     const on = i === index;
     tab.classList.toggle("is-active", on);
     tab.setAttribute("aria-pressed", String(on));
-    // restart the little progress bar
-    const bar = tab.querySelector(".step-tab-timer");
-    bar.style.animation = "none";
-    void bar.offsetWidth;
-    bar.style.animation = "";
   });
+  list.style.setProperty("--step", index); // the teal line slides to this step
   howSlot.dataset.screen = tabs[index].dataset.screen;
 }
 
 function startAuto() {
   stopAuto();
   if (reduceMotion) return;
-  list.classList.remove("is-paused");
   timer = setInterval(() => showStep((current + 1) % tabs.length), STEP_SECONDS * 1000);
 }
 
@@ -62,7 +69,6 @@ tabs.forEach((tab, i) => {
   tab.addEventListener("pointerenter", () => {
     showStep(i);
     stopAuto();
-    list.classList.add("is-paused");
   });
 });
 list.addEventListener("pointerleave", startAuto);
@@ -73,4 +79,3 @@ new IntersectionObserver(([entry]) => {
   else stopAuto();
 }, { threshold: 0.4 }).observe(list);
 
-if (reduceMotion) list.classList.add("is-paused");
