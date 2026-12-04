@@ -48,6 +48,10 @@
 
   <main id="main">
 
+    <!-- One 3D phone follows the .phone-slot boxes as you scroll (js/landing3d.js).
+         Each slot says which screen the phone shows (data-screen). -->
+    <div class="phone-stage" id="phoneStage" aria-hidden="true"></div>
+
     <!-- ===== Hero ===== -->
     <section class="hero">
       <div class="container hero-grid">
@@ -91,156 +95,83 @@
           </ul>
         </div>
 
-        <div class="hero-visual">
-          <!-- 3D phone showing the life clock (js/landing3d.js) -->
-          <div class="hero-phone" id="heroPhone" aria-hidden="true"></div>
-          <p class="sr-only" id="clockSummary" aria-live="polite"></p>
+        <div class="phone-slot hero-slot" data-screen="clock" data-side="right" aria-hidden="true"></div>
+      </div>
+    </section>
 
-          <!-- flat life clock: shown only if 3D can't load -->
-          <aside class="clock-card" aria-labelledby="clockTitle">
-            <div class="clock-head">
-              <span class="clock-label">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                Your life clock
-              </span>
-              <span class="clock-hint">Each dot is one day of the year</span>
+    <!-- ===== How it works: the phone stays on the left, steps change on the right ===== -->
+    <section class="story" id="how">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">How it works</span>
+          <h2 class="section-title">Three steps. No typing marathon.</h2>
+          <p class="section-lead">Your phone already knows most of the answers. We just read them and ask what it can't.</p>
+        </div>
+      </div>
+
+      <div class="story-track" id="storyTrack">
+        <div class="story-sticky">
+          <div class="container story-grid">
+            <div class="phone-slot story-slot" id="storySlot" data-screen="numbers" data-side="left" aria-hidden="true"></div>
+
+            <div class="story-chapters">
+              <ol class="story-progress" aria-hidden="true">
+                <li class="is-active"></li><li></li><li></li><li></li>
+              </ol>
+
+              <article class="chapter is-active" data-screen="numbers">
+                <div class="phone-slot chapter-slot" data-screen="numbers" data-side="center" aria-hidden="true"></div>
+                <span class="chapter-num">Step 1</span>
+                <h3 class="chapter-title">Share your numbers</h3>
+                <p class="chapter-text">Drop a Digital Wellbeing or Screen Time screenshot. We read your screen time, unlocks and notifications right in your browser. Or just type them.</p>
+              </article>
+
+              <article class="chapter" data-screen="questions">
+                <div class="phone-slot chapter-slot" data-screen="questions" data-side="center" aria-hidden="true"></div>
+                <span class="chapter-num">Step 2</span>
+                <h3 class="chapter-title">Answer one-tap questions</h3>
+                <p class="chapter-text">Sleep, eyes, stress, headaches and focus. Ten quick taps, about 30 seconds in total.</p>
+              </article>
+
+              <article class="chapter" data-screen="report">
+                <div class="phone-slot chapter-slot" data-screen="report" data-side="center" aria-hidden="true"></div>
+                <span class="chapter-num">Step 3</span>
+                <h3 class="chapter-title">Get your report and a plan</h3>
+                <p class="chapter-text">Our ML model predicts your health risk. You get a body map, one 7-day challenge and a daily tracker.</p>
+                <a class="btn btn-primary btn-lg" href="check.html">
+                  Start the 30-second check
+                  <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </article>
+
+              <article class="chapter" data-screen="feed">
+                <div class="phone-slot chapter-slot" data-screen="feed" data-side="center" aria-hidden="true"></div>
+                <span class="chapter-num">Android app</span>
+                <h3 class="chapter-title">Stop the scroll while it's happening.</h3>
+                <p class="chapter-text">Tick the apps that eat your time, like Instagram or YouTube. While one is open, ScreenSense nudges you every 15 min, 30 min or 1 hour.</p>
+                <a class="btn btn-ghost btn-lg" href="alerts.html">
+                  Set up app alerts
+                  <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </article>
             </div>
-
-            <p class="clock-title" id="clockTitle">
-              At <strong id="clockHours">7 hours</strong> a day, your phone takes
-              <span class="clock-days"><span id="clockDays">106</span> days</span> of every year.
-            </p>
-
-            <div class="year" id="year" role="img" aria-label="A calendar year as dots; the first 106 days are filled for time on the phone"></div>
-
-            <p class="clock-compare" id="clockCompare">Like spending every day from 1 Jan to 16 Apr on your phone.</p>
-
-            <dl class="clock-stats">
-              <div><dt>Every year</dt><dd><span id="statDays">106</span> days</dd></div>
-              <div><dt>That's about</dt><dd><span id="statMonths">3.5</span> months</dd></div>
-              <div><dt>Age 20 to 60</dt><dd><span id="statYears">11.7</span> years</dd></div>
-            </dl>
-          </aside>
-
-          <div class="clock-slider hero-slider">
-            <div class="clock-slider-head">
-              <label for="hoursInput">Move to your daily screen time</label>
-              <output id="hoursOut" for="hoursInput">7h</output>
-            </div>
-            <input type="range" id="hoursInput" min="1" max="12" step="0.5" value="7">
-            <div class="clock-scale" aria-hidden="true"><span style="left:0%">1h</span><span style="left:27.27%">4h</span><span style="left:63.64%">8h</span><span style="left:100%">12h</span></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===== How it works ===== -->
-    <section class="how" id="how">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="section-eyebrow">How it works</span>
-          <h2 class="section-title">Three steps. No typing marathon.</h2>
-          <p class="section-lead">Your phone already knows most of the answers. We just read them and ask what it can't.</p>
-        </div>
-
-        <ol class="steps">
-          <li class="step reveal">
-            <div class="step-visual" aria-hidden="true">
-              <div class="mini-shot">
-                <div class="mini-shot-bar"></div>
-                <div class="mini-shot-ring"><span>7h 12m</span></div>
-                <div class="mini-shot-rows">
-                  <span><b>96</b> unlocks</span>
-                  <span><b>140</b> notifications</span>
-                </div>
-              </div>
-            </div>
-            <span class="step-num">01</span>
-            <h3 class="step-title">Share your numbers</h3>
-            <p class="step-text">Drop a Digital Wellbeing or Screen Time screenshot. We read screen time, unlocks and notifications. Or just type them.</p>
-          </li>
-
-          <li class="step reveal">
-            <div class="step-visual" aria-hidden="true">
-              <div class="mini-q">
-                <span class="mini-q-label">Hard to fall asleep?</span>
-                <div class="mini-chips"><span>No</span><span class="on">Yes</span></div>
-                <span class="mini-q-label">Scroll without a reason?</span>
-                <div class="mini-chips"><span>Rarely</span><span class="on">Often</span><span>Very</span></div>
-              </div>
-            </div>
-            <span class="step-num">02</span>
-            <h3 class="step-title">Answer one-tap questions</h3>
-            <p class="step-text">Sleep, eyes, stress, headaches and focus. Ten quick taps, about 30 seconds in total.</p>
-          </li>
-
-          <li class="step reveal">
-            <div class="step-visual" aria-hidden="true">
-              <div class="mini-gauge">
-                <svg viewBox="0 0 200 110" width="170" height="94">
-                  <path d="M16 100A84 84 0 0 1 58 27" fill="none" stroke="#5FB3A8" stroke-width="14" stroke-linecap="round"/>
-                  <path d="M68 22A84 84 0 0 1 132 22" fill="none" stroke="#E8B04B" stroke-width="14"/>
-                  <path d="M142 27A84 84 0 0 1 184 100" fill="none" stroke="#F29B7F" stroke-width="14" stroke-linecap="round"/>
-                  <line x1="100" y1="100" x2="148" y2="56" stroke="#15181D" stroke-width="4" stroke-linecap="round"/>
-                  <circle cx="100" cy="100" r="7" fill="#15181D"/>
-                </svg>
-                <span class="mini-gauge-label">Your risk + a 7-day plan</span>
-              </div>
-            </div>
-            <span class="step-num">03</span>
-            <h3 class="step-title">Get your report and a plan</h3>
-            <p class="step-text">Our ML model predicts your health risk. You get a body map, one 7-day challenge and a daily tracker.</p>
-          </li>
-        </ol>
-
-        <div class="how-cta reveal">
+    <!-- ===== Last call ===== -->
+    <section class="final">
+      <div class="container final-grid">
+        <div class="final-copy reveal">
+          <h2 class="section-title">See what your phone is doing to you.</h2>
+          <p class="section-lead">One screenshot, ten taps, and a plan you can start tonight.</p>
           <a class="btn btn-primary btn-lg" href="check.html">
             Start the 30-second check
             <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
         </div>
-      </div>
-    </section>
-
-    <!-- ===== App alerts band ===== -->
-    <section class="band">
-      <div class="container band-grid">
-        <div class="band-copy reveal">
-          <span class="band-eyebrow">Android app</span>
-          <h2 class="band-title">Stop the scroll while it's happening.</h2>
-          <p class="band-lead">
-            Tick the apps that eat your time, like Instagram or YouTube. While one is open,
-            ScreenSense nudges you every 15 min, 30 min or 1 hour.
-          </p>
-          <a class="btn btn-light btn-lg" href="alerts.html">
-            Set up app alerts
-            <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </a>
-        </div>
-
-        <div class="band-visual reveal" aria-hidden="true">
-          <!-- 3D phone (js/phone3d.js); the flat cards below show if 3D can't load -->
-          <div class="phone3d" id="phone3d"></div>
-          <div class="notif-stack">
-            <div class="notif notif-back">
-              <span class="notif-icon"></span>
-              <div class="notif-body">
-                <span class="notif-meta">ScreenSense · 30 min ago</span>
-                <span class="notif-title">15 min on YouTube</span>
-              </div>
-            </div>
-            <div class="notif notif-front">
-              <span class="notif-icon">
-                <svg width="20" height="20" viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="none" stroke="#5FB3A8" stroke-width="4"/><path d="M14 4A10 10 0 0 1 23.5 17" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-              </span>
-              <div class="notif-body">
-                <span class="notif-meta">ScreenSense · now</span>
-                <span class="notif-title">30 min on Instagram</span>
-                <span class="notif-text">That's 1h 12m today. Close it and take a 5-minute break?</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <div class="phone-slot final-slot" data-screen="ready" data-side="right" aria-hidden="true"></div>
       </div>
     </section>
   </main>
@@ -271,7 +202,6 @@
   <script src="vendor/ScrollTrigger.min.js"></script>
   <script src="js/common.js"></script>
   <script src="js/motion.js"></script>
-  <script src="js/landing.js"></script>
   <script type="module" src="js/landing3d.js"></script>
 </body>
 </html>

@@ -85,8 +85,7 @@
       .from(".hero-title-accent", { autoAlpha: 0, y: 24 }, "-=0.55")
       .from(".hero-lead", { autoAlpha: 0, y: 20 }, "-=0.6")
       .from(".hero-actions .btn", { autoAlpha: 0, y: 16, stagger: 0.08 }, "-=0.6")
-      .from(".hero-trust li", { autoAlpha: 0, y: 10, stagger: 0.06, duration: 0.6 }, "-=0.6")
-      .from(".hero-visual", { autoAlpha: 0, y: 60, duration: 1.3 }, 0.25);
+      .from(".hero-trust li", { autoAlpha: 0, y: 10, stagger: 0.06, duration: 0.6 }, "-=0.6");
   }
 
   // ---------- 2. scroll reveals ----------
