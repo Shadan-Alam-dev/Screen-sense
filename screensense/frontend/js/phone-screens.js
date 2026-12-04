@@ -8,7 +8,7 @@
 //              with a line that "reads" the screenshot
 //   questions  step 2: one-tap answers getting tapped
 //   report     step 3: the risk gauge and the 7-day challenge
-//   feed       Android app: a feed scrolls, then the alert stops it
+//   feed       Android app: a photo feed scrolls, then the alert stops it
 //   ready      last section: "Start check"
 //
 // Every screen has:
@@ -263,58 +263,177 @@ function reportScreen() {
   });
 }
 
-// ---------- Android app: feed + alert ----------
+// ---------- Android app: a photo feed + the alert ----------
+// Looks like a social app is open: story circles at the top, photo
+// posts (soft and blurry, no real pictures), likes and the tab bar.
+// It scrolls with a little motion blur, slows down, and the alert
+// drops in.
+
+const POST_H = 700;
+const PHOTOS = [sunsetPhoto, beachPhoto, foodPhoto, cityPhoto];
+const NAMES = ["travel.diaries", "riya.eats", "weekend.vibes", "the.city.lens"];
+let photoCache = null;
 
 function feedScreen() {
-  const POST_H = 560;
-  const COLORS = [["#2c6e66", "#5fb3a8"], ["#8a4b3c", "#f29b7f"], ["#7a6331", "#e8b04b"], ["#3b4a6b", "#8ea3cf"]];
   let scrollPos = 0;
 
   return screen(5.5, (ctx, W, H, t, dt) => {
-    const phase = t % 8;
-    let speed = 1;
-    if (phase > 3.2 && phase < 4) speed = 1 - (phase - 3.2) / 0.8;
-    else if (phase >= 4 && phase < 7.3) speed = 0;
-    else if (phase >= 7.3) speed = (phase - 7.3) / 0.7;
-    scrollPos += 260 * speed * dt;
+    if (!photoCache) photoCache = PHOTOS.map((paint) => blurredPhoto(paint, W - 0, 560));
 
+    const phase = t % 9;
+    let speed = 1;
+    if (phase > 3.4 && phase < 4.4) speed = 1 - (phase - 3.4);            // slows down
+    else if (phase >= 4.4 && phase < 7.8) speed = 0;                       // stopped by the alert
+    else if (phase >= 7.8) speed = (phase - 7.8) / 1.2;                    // starts again
+    const pxPerSec = 520 * speed;
+    scrollPos += pxPerSec * dt;
+
+    // the feed, with motion blur while it moves fast
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 150, W, H - 150);
+    ctx.rect(0, 120, W, H - 230);
     ctx.clip();
-    const first = Math.floor(scrollPos / POST_H);
-    for (let i = first; i < first + 4; i++) {
-      post(ctx, W, 150 + i * POST_H - scrollPos, COLORS[((i % 4) + 4) % 4]);
+    ctx.filter = `blur(${Math.min(3, pxPerSec / 180).toFixed(1)}px)`;
+    const feedTop = 120 + 190 - scrollPos; // stories first, then posts
+    stories(ctx, W, feedTop - 190);
+    const first = Math.max(0, Math.floor((scrollPos - 190) / POST_H));
+    for (let i = first; i < first + 3; i++) {
+      photoPost(ctx, W, feedTop + i * POST_H, i);
     }
+    ctx.filter = "none";
     ctx.restore();
 
+    // app top bar
+    ctx.fillStyle = "#0b0e11";
+    ctx.fillRect(0, 0, W, 120);
     statusBar(ctx, W);
-    text(ctx, "For you", 40, 128, `600 36px ${DISPLAY}`, C.text);
+    text(ctx, "Feed", 36, 108, `700 38px ${DISPLAY}`, C.text);
+    heart(ctx, W - 120, 92, 15, C.text, false);
+    ctx.strokeStyle = C.text; ctx.lineWidth = 4;
+    roundRect(ctx, W - 72, 74, 38, 34, 10); ctx.stroke();
 
-    const show = phase < 4 ? 0 : phase < 4.45 ? easeOut((phase - 4) / 0.45)
-      : phase < 6.9 ? 1 : phase < 7.3 ? 1 - easeOut((phase - 6.9) / 0.4) : 0;
+    // bottom tab bar
+    ctx.fillStyle = "#0b0e11";
+    ctx.fillRect(0, H - 110, W, 110);
+    ctx.fillStyle = C.faint;
+    ctx.fillRect(0, H - 110, W, 2);
+    [0, 1, 2, 3, 4].forEach((k) => {
+      const x = 70 + k * ((W - 140) / 4);
+      ctx.strokeStyle = k === 0 ? C.text : C.muted;
+      ctx.lineWidth = 4;
+      if (k === 4) { ctx.beginPath(); ctx.arc(x, H - 66, 17, 0, Math.PI * 2); ctx.stroke(); }
+      else { roundRect(ctx, x - 17, H - 83, 34, 34, k === 2 ? 10 : 8); ctx.stroke(); }
+    });
+
+    // the alert
+    const show = phase < 4.4 ? 0 : phase < 4.85 ? easeOut((phase - 4.4) / 0.45)
+      : phase < 7.3 ? 1 : phase < 7.7 ? 1 - easeOut((phase - 7.3) / 0.4) : 0;
     if (show > 0) {
-      ctx.fillStyle = `rgba(0, 0, 0, ${0.45 * show})`;
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.5 * show})`;
       ctx.fillRect(0, 0, W, H);
       alertCard(ctx, W, -240 + 330 * show, "30 min on Instagram", "That's 1h 12m today. Close it", "and take a 5-minute break?");
     }
   });
 }
 
-function post(ctx, W, y, [dark, light]) {
-  dot(ctx, 70, y + 44, 24, light);
-  ctx.fillStyle = C.faint;
-  roundRect(ctx, 108, y + 28, 170, 14, 7); ctx.fill();
-  roundRect(ctx, 108, y + 52, 110, 12, 6); ctx.fill();
-  const g = ctx.createLinearGradient(0, y + 90, W, y + 440);
-  g.addColorStop(0, dark);
-  g.addColorStop(1, light);
-  ctx.fillStyle = g;
-  roundRect(ctx, 30, y + 90, W - 60, 350, 28);
-  ctx.fill();
-  for (let k = 0; k < 3; k++) dot(ctx, 56 + k * 56, y + 478, 16, C.faint);
-  ctx.fillStyle = C.faint;
-  roundRect(ctx, 40, y + 512, 300, 12, 6); ctx.fill();
+// a row of story circles with colourful rings
+function stories(ctx, W, y) {
+  const ring = ctx.createLinearGradient(0, y, 0, y + 120);
+  ring.addColorStop(0, "#f9b84a");
+  ring.addColorStop(0.5, "#e8603c");
+  ring.addColorStop(1, "#b04a9b");
+  for (let k = 0; k < 5; k++) {
+    const x = 74 + k * 116;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = k === 0 ? C.faint : ring;
+    ctx.beginPath(); ctx.arc(x, y + 76, 46, 0, Math.PI * 2); ctx.stroke();
+    dot(ctx, x, y + 76, 38, ["#3a4a5c", "#8a5a44", "#2f5c55", "#6b4e7a", "#5c6b3a"][k]);
+    ctx.fillStyle = C.faint;
+    roundRect(ctx, x - 34, y + 140, 68, 10, 5); ctx.fill();
+  }
+}
+
+function photoPost(ctx, W, y, i) {
+  const k = ((i % 4) + 4) % 4;
+  // name row
+  dot(ctx, 54, y + 40, 22, ["#e8b04b", "#f29b7f", "#5fb3a8", "#8ea3cf"][k]);
+  text(ctx, NAMES[k], 92, y + 50, `600 25px ${BODY}`, C.text);
+  for (let d = 0; d < 3; d++) dot(ctx, W - 70 + d * 12, y + 40, 3.5, C.muted);
+  // the photo
+  ctx.drawImage(photoCache[k], 0, y + 82);
+  // actions
+  const ay = y + 690 - 30;
+  heart(ctx, 52, ay - 2, 17, k === 1 ? "#e8603c" : C.text, k === 1);
+  ctx.strokeStyle = C.text; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(126, ay, 16, 0.3, Math.PI * 2 - 0.3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(176, ay - 14); ctx.lineTo(214, ay - 2); ctx.lineTo(176, ay + 12); ctx.closePath(); ctx.stroke();
+}
+
+function heart(ctx, x, y, r, color, filled) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + r);
+  ctx.bezierCurveTo(x - r * 2.2, y - r * 0.2, x - r, y - r * 1.6, x, y - r * 0.5);
+  ctx.bezierCurveTo(x + r, y - r * 1.6, x + r * 2.2, y - r * 0.2, x, y + r);
+  if (filled) { ctx.fillStyle = color; ctx.fill(); }
+  else { ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.stroke(); }
+}
+
+// photos are drawn once, softly blurred, then reused
+function blurredPhoto(paint, w, h) {
+  const sharp = document.createElement("canvas");
+  sharp.width = w; sharp.height = h;
+  paint(sharp.getContext("2d"), w, h);
+  const soft = document.createElement("canvas");
+  soft.width = w; soft.height = h;
+  const c = soft.getContext("2d");
+  c.filter = "blur(7px)";
+  c.drawImage(sharp, -10, -10, w + 20, h + 20);
+  return soft;
+}
+
+function sunsetPhoto(c, w, h) {
+  const sky = c.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, "#3b2f63"); sky.addColorStop(0.45, "#e8603c"); sky.addColorStop(0.7, "#f9b84a"); sky.addColorStop(1, "#2a2230");
+  c.fillStyle = sky; c.fillRect(0, 0, w, h);
+  c.fillStyle = "#ffe2a8"; c.beginPath(); c.arc(w * 0.62, h * 0.58, 60, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#1d1724";
+  c.beginPath(); c.moveTo(0, h * 0.75); c.lineTo(w * 0.3, h * 0.55); c.lineTo(w * 0.55, h * 0.72); c.lineTo(w * 0.8, h * 0.5); c.lineTo(w, h * 0.68); c.lineTo(w, h); c.lineTo(0, h); c.fill();
+}
+
+function beachPhoto(c, w, h) {
+  const sky = c.createLinearGradient(0, 0, 0, h * 0.5);
+  sky.addColorStop(0, "#7fc8e8"); sky.addColorStop(1, "#d9f0f5");
+  c.fillStyle = sky; c.fillRect(0, 0, w, h * 0.5);
+  const sea = c.createLinearGradient(0, h * 0.5, 0, h * 0.72);
+  sea.addColorStop(0, "#1f8fa8"); sea.addColorStop(1, "#5fc4c9");
+  c.fillStyle = sea; c.fillRect(0, h * 0.5, w, h * 0.22);
+  c.fillStyle = "#f1d9a6"; c.fillRect(0, h * 0.72, w, h * 0.28);
+  c.fillStyle = "#e8603c"; c.beginPath(); c.arc(w * 0.3, h * 0.8, 40, Math.PI, 0); c.fill();
+}
+
+function foodPhoto(c, w, h) {
+  c.fillStyle = "#5a3a2a"; c.fillRect(0, 0, w, h);
+  c.fillStyle = "#efe6da"; c.beginPath(); c.arc(w / 2, h / 2, h * 0.4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#e8b04b"; c.beginPath(); c.arc(w / 2, h / 2, h * 0.3, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#c0392b";
+  for (let k = 0; k < 7; k++) {
+    const a = k * 0.9;
+    c.beginPath(); c.arc(w / 2 + Math.cos(a) * 80, h / 2 + Math.sin(a) * 70, 22, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = "#3d8b4f";
+  for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(w / 2 + Math.cos(k * 1.3) * 40, h / 2 + Math.sin(k * 1.3) * 110 * 0.4, 12, 0, Math.PI * 2); c.fill(); }
+}
+
+function cityPhoto(c, w, h) {
+  const sky = c.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, "#141a33"); sky.addColorStop(1, "#4b3a6b");
+  c.fillStyle = sky; c.fillRect(0, 0, w, h);
+  for (let k = 0; k < 9; k++) {
+    const bw = 50 + (k * 37) % 40, bh = 160 + (k * 83) % 220, x = k * 68;
+    c.fillStyle = "#0d1020"; c.fillRect(x, h - bh, bw, bh);
+    c.fillStyle = "#f9d27a";
+    for (let r = 0; r < bh / 30; r++) for (let q = 0; q < 2; q++) if ((r + q + k) % 3) c.fillRect(x + 10 + q * 20, h - bh + 14 + r * 30, 8, 10);
+  }
 }
 
 // ---------- last section: ready ----------

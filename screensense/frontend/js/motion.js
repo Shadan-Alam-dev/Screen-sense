@@ -77,16 +77,8 @@
   if (hasScroll) gsap.registerPlugin(ScrollTrigger);
 
   // ---------- 1. landing intro ----------
-
-  if (document.querySelector(".hero")) {
-    gsap.timeline({ defaults: { ease: "power3.out", duration: 0.9 } })
-      .from(".hero .eyebrow", { autoAlpha: 0, y: 16 })
-      .from(".hero-title", { autoAlpha: 0, y: 40 }, "-=0.6")
-      .from(".hero-title-accent", { autoAlpha: 0, y: 24 }, "-=0.55")
-      .from(".hero-lead", { autoAlpha: 0, y: 20 }, "-=0.6")
-      .from(".hero-actions .btn", { autoAlpha: 0, y: 16, stagger: 0.08 }, "-=0.6")
-      .from(".hero-trust li", { autoAlpha: 0, y: 10, stagger: 0.06, duration: 0.6 }, "-=0.6");
-  }
+  // (the landing page text now comes in with the 3D phone, see
+  //  landing.css .rise and js/phone3d.js)
 
   // ---------- 2. scroll reveals ----------
   // common.js already fades .reveal items with CSS. GSAP takes over,

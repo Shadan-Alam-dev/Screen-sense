@@ -3,13 +3,15 @@
 //   createStagePhone(stage, screens)
 //
 // The phone is drawn on a full-screen layer (stage). The page has empty
-// .phone-slot boxes; the phone glides to the slot nearest the middle of
-// the window and shows that slot's screen (data-screen="clock", ...).
+// .phone-slot boxes; as you scroll, the phone slides from one slot to
+// the next and shows that slot's screen (data-screen="clock", ...).
 // data-side="right" turns the phone towards text on its left, and
 // data-side="left" the other way.
 //
-// It also tilts towards the mouse, lifts a little on hover and leans
-// when you scroll. Returns false if WebGL isn't available.
+// Each section gets a CSS value --arrive (0 → 1): how close the phone
+// is to it. The landing CSS uses it to bring the text in line by line.
+// The phone also tilts towards the mouse, lifts a little on hover and
+// leans when you scroll. Returns false if WebGL isn't available.
 
 import * as THREE from "../vendor/three.module.min.js";
 
@@ -22,6 +24,10 @@ const VIEW_H = 2 * CAMERA_Z * Math.tan((30 / 2) * Math.PI / 180); // world heigh
 
 const TURN = { right: -0.32, left: 0.32, center: -0.18 };
 
+// TRIAL: soft light rays shining out from behind the phone.
+// Set to false to turn them off.
+const HOLY_LIGHT = true;
+
 export function webglWorks() {
   try {
     const test = document.createElement("canvas");
@@ -31,24 +37,37 @@ export function webglWorks() {
   }
 }
 
-// the slot that shows the most on screen right now
-// (if none is on screen, the one closest to the middle)
-export function pickSlot() {
+// Where the phone should be for the current scroll.
+// Each slot has a scroll position where the phone sits exactly on it
+// (the slot's middle at the middle of the window, or as close as the
+// page allows). Between two of those positions the phone slides from
+// one slot to the next, so it moves together with your scrolling.
+export function placeAlongSlots() {
   const winH = window.innerHeight;
-  let best = null, bestShown = 0, closest = null, closestGap = Infinity;
-  document.querySelectorAll(".phone-slot").forEach((slot) => {
-    const r = slot.getBoundingClientRect();
-    if (!r.height || !slot.offsetParent) return; // hidden on this screen size
-    const shown = Math.max(0, Math.min(r.bottom, winH) - Math.max(r.top, 0)) / r.height;
-    if (shown > bestShown) { best = slot; bestShown = shown; }
-    const gap = Math.abs(r.top + r.height / 2 - winH / 2);
-    if (gap < closestGap) { closest = slot; closestGap = gap; }
-  });
-  return best || closest;
+  const maxScroll = document.documentElement.scrollHeight - winH;
+  const y = window.scrollY;
+
+  const stops = [...document.querySelectorAll(".phone-slot")]
+    .filter((slot) => slot.offsetParent && slot.getBoundingClientRect().height)
+    .map((slot) => {
+      const rect = slot.getBoundingClientRect();
+      const middle = rect.top + y + rect.height / 2;
+      return { slot, rect, at: clamp(middle - winH / 2, 0, maxScroll) };
+    });
+  if (!stops.length) return null;
+
+  let i = 0;
+  while (i < stops.length - 1 && y > stops[i + 1].at) i++;
+  const from = stops[i];
+  const to = stops[Math.min(i + 1, stops.length - 1)];
+  const raw = to.at > from.at ? clamp((y - from.at) / (to.at - from.at), 0, 1) : 0;
+  const t = raw * raw * (3 - 2 * raw); // smooth start and stop
+  return { from, to, t };
 }
 
 export function createStagePhone(stage, screens) {
   if (!stage || !webglWorks()) return false;
+  document.documentElement.classList.add("phone-story");
 
   // ---------- scene ----------
 
@@ -67,6 +86,31 @@ export function createStagePhone(stage, screens) {
   scene.add(keyLight);
   const rim = new THREE.PointLight(0x5fb3a8, 14, 10); // teal edge light
   scene.add(rim);
+
+  // ---------- glow behind the phone, shadow under it ----------
+
+  const glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: radialTexture("95, 179, 168"), transparent: true, depthWrite: false })
+  );
+  glow.renderOrder = -2;
+  scene.add(glow);
+
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: radialTexture("21, 24, 29"), transparent: true, opacity: 0.35, depthWrite: false })
+  );
+  shadow.renderOrder = -1;
+  scene.add(shadow);
+
+  // light rays behind everything, turning very slowly
+  const rays = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: raysTexture(), transparent: true, depthWrite: false })
+  );
+  rays.renderOrder = -3;
+  rays.visible = HOLY_LIGHT;
+  scene.add(rays);
 
   // ---------- the phone: body + screen ----------
 
@@ -134,6 +178,22 @@ export function createStagePhone(stage, screens) {
     fade = previous ? 0 : 1;
   }
 
+  // ---------- text: each section gets --arrive (0 → 1) ----------
+  // CSS uses it to bring the text in line by line. Sections the phone
+  // is not near go back to 0.
+
+  const arrivals = new Map();
+  document.querySelectorAll(".phone-slot").forEach((slot) => arrivals.set(slot.closest("section"), { goal: 0, now: 0 }));
+  const arrive = (slot, value) => { arrivals.get(slot.closest("section")).goal = Math.max(arrivals.get(slot.closest("section")).goal, value); };
+
+  function updateArrivals(dt) {
+    arrivals.forEach((a, section) => {
+      a.now += (a.goal - a.now) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 6));
+      section.style.setProperty("--arrive", a.now.toFixed(3));
+      a.goal = 0; // set again next frame
+    });
+  }
+
   // ---------- every frame ----------
 
   const now = { x: 0, y: 0, scale: 0.0001, turn: TURN.right };
@@ -142,19 +202,33 @@ export function createStagePhone(stage, screens) {
 
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
-    const slot = pickSlot();
+    const place = placeAlongSlots();
 
-    if (slot) {
-      showScreen(slot.dataset.screen);
-      const r = slot.getBoundingClientRect();
+    if (place) {
+      const { from, to, t } = place;
+      const near = t < 0.5 ? from : to;
+      showScreen(near.slot.dataset.screen);
 
-      // where the phone should be, and how big, to fill its slot
+      // position and size: part way between the two slots
+      const mix = (p, q) => p + (q - p) * t;
+      const fit = (r) => Math.min((r.height * 0.92 / H) * VIEW_H / PHONE_H, (r.width * 0.9 / H) * VIEW_H / PHONE_W);
+      const midX = (r) => r.left + r.width / 2;
+      const midY = (r) => r.top + r.height / 2;
+      const scale = mix(fit(from.rect), fit(to.rect));
+      // keep the whole phone on screen, below the header
+      const header = document.querySelector(".site-header");
+      const top = (header ? header.offsetHeight : 0) + 16;
+      const halfPx = (scale * PHONE_H / VIEW_H) * H / 2;
+      let y = mix(midY(from.rect), midY(to.rect));
+      // (only on wide screens; on phones the slots sit between the text)
+      if (W > 900) y = clamp(y, top + halfPx, Math.max(top + halfPx, H - 16 - halfPx));
       const target = {
-        x: toWorldX(r.left + r.width / 2),
-        y: toWorldY(r.top + r.height / 2),
-        scale: Math.min((r.height * 0.92 / H) * VIEW_H / PHONE_H, (r.width * 0.9 / H) * VIEW_H / PHONE_W),
-        turn: TURN[slot.dataset.side] ?? TURN.right,
+        x: toWorldX(mix(midX(from.rect), midX(to.rect))),
+        y: toWorldY(y),
+        scale,
+        turn: mix(TURN[from.slot.dataset.side] ?? TURN.right, TURN[to.slot.dataset.side] ?? TURN.right),
       };
+      const r = near.rect;
 
       if (first) {
         // entrance: start a bit lower and smaller
@@ -162,23 +236,22 @@ export function createStagePhone(stage, screens) {
         first = false;
       }
 
-      const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7); // glide speed
-      const kPos = reduceMotion ? 1 : 1 - Math.exp(-dt * 14); // follow scrolling closely
+      const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 16); // follow the scroll smoothly
       now.x += (target.x - now.x) * k;
-      now.y += (target.y - now.y) * kPos;
+      now.y += (target.y - now.y) * k;
       now.turn += (target.turn - now.turn) * k;
 
       const hovering = mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
-      now.scale += (target.scale * (hovering ? 1.03 : 1) - now.scale) * k;
+      now.scale += (target.scale * (hovering ? 1.03 : 1) - now.scale) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 8));
 
       // mouse tilt, relative to the slot
-      const mx = mouse.x < 0 ? 0 : clamp(((mouse.x - (r.left + r.width / 2)) / r.width) * 2, -1.2, 1.2);
-      const my = mouse.y < 0 ? 0 : clamp(((mouse.y - (r.top + r.height / 2)) / r.height) * 2, -1.2, 1.2);
+      const mx = mouse.x < 0 ? 0 : clamp(((mouse.x - midX(r)) / r.width) * 2, -1.2, 1.2);
+      const my = mouse.y < 0 ? 0 : clamp(((mouse.y - midY(r)) / r.height) * 2, -1.2, 1.2);
 
       // lean while scrolling
       const scrolled = window.scrollY - lastScroll;
       lastScroll = window.scrollY;
-      if (!reduceMotion) lean += (clamp(scrolled * 0.006, -0.35, 0.35) - lean) * 0.12;
+      if (!reduceMotion) lean += (clamp(scrolled * 0.005, -0.3, 0.3) - lean) * 0.12;
 
       const float = reduceMotion ? 0 : Math.sin(clock.elapsedTime * 1.2) * 0.02 * now.scale;
       phone.position.set(now.x, now.y + float, 0);
@@ -189,7 +262,25 @@ export function createStagePhone(stage, screens) {
 
       rim.position.set(now.x - 2.2 * now.scale, now.y + 1.2 * now.scale, -1);
       rim.intensity += ((hovering ? 26 : 14) - rim.intensity) * 0.08;
+
+      // the glow breathes slowly and gets brighter on hover
+      const breathe = reduceMotion ? 1 : 1 + Math.sin(clock.elapsedTime * 0.9) * 0.05;
+      glow.position.set(now.x, now.y + float, -0.6);
+      glow.scale.setScalar(now.scale * 2.9 * breathe);
+      glow.material.opacity += ((hovering ? 0.95 : 0.7) - glow.material.opacity) * 0.08;
+      rays.position.set(now.x, now.y + float, -0.9);
+      rays.scale.setScalar(now.scale * 3.1 * breathe);
+      if (!reduceMotion) rays.rotation.z += dt * 0.05;
+      rays.material.opacity += ((hovering ? 0.9 : 0.65) - rays.material.opacity) * 0.08;
+      shadow.position.set(now.x, now.y - now.scale * PHONE_H * 0.56, -0.3);
+      shadow.scale.set(now.scale * 1.1, now.scale * 0.16, 1);
+
+      // how close the phone is to each section, for the text (0 → 1)
+      arrive(from.slot, 1 - t);
+      arrive(to.slot, t);
     }
+
+    updateArrivals(dt);
 
     // draw the screen; cross-fade when it changes
     if (current) {
@@ -249,6 +340,55 @@ export function createFlatPhones(makeScreens) {
 }
 
 // ---------- helpers ----------
+
+// sunshine: thin warm rays from the middle, fading out at the edge
+function raysTexture() {
+  const size = 512, c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d");
+  const mid = size / 2;
+  const RAYS = 28;
+  for (let k = 0; k < RAYS; k++) {
+    const a = (k / RAYS) * Math.PI * 2;
+    const spread = (k % 2 ? 0.035 : 0.06) * (0.7 + ((k * 37) % 10) / 15);
+    const g = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid);
+    const strength = k % 3 === 0 ? 0.55 : 0.32;
+    g.addColorStop(0, `rgba(255, 236, 190, ${strength})`);
+    g.addColorStop(0.35, `rgba(240, 205, 140, ${strength * 0.45})`);
+    g.addColorStop(1, "rgba(240, 205, 140, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(mid, mid);
+    ctx.arc(mid, mid, mid, a - spread, a + spread);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // bright soft core
+  const core = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid * 0.5);
+  core.addColorStop(0, "rgba(255, 244, 214, 0.8)");
+  core.addColorStop(1, "rgba(255, 244, 214, 0)");
+  ctx.fillStyle = core;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// a soft round blob of one colour, see-through at the edge
+function radialTexture(rgb) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d").createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, `rgba(${rgb}, 0.55)`);
+  g.addColorStop(0.45, `rgba(${rgb}, 0.22)`);
+  g.addColorStop(1, `rgba(${rgb}, 0)`);
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
