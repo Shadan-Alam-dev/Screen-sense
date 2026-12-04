@@ -11,13 +11,12 @@ Safety and cost rules:
   • without a key, /api/coach says so and the page hides the coach
 """
 
-import json
 import os
 import time
-import urllib.error
-import urllib.request
 from collections import defaultdict, deque
 from pathlib import Path
+
+import httpx
 
 PER_VISITOR_PER_HOUR = 10
 SITE_PER_DAY = 200
@@ -135,17 +134,15 @@ class CoachError(Exception):
 def call_gemini(prompt):
     url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
            f"{model_name()}:generateContent")
-    body = json.dumps({
+    body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.6, "maxOutputTokens": 400},
-    }).encode()
-    request = urllib.request.Request(url, data=body, method="POST", headers={
-        "Content-Type": "application/json",
-        "x-goog-api-key": api_key(),
-    })
-    with urllib.request.urlopen(request, timeout=20) as response:
-        data = json.loads(response.read())
-    parts = data["candidates"][0]["content"]["parts"]
+    }
+    # httpx brings its own certificates, so HTTPS also works on macOS Python
+    response = httpx.post(url, json=body, timeout=20,
+                          headers={"x-goog-api-key": api_key()})
+    response.raise_for_status()
+    parts = response.json()["candidates"][0]["content"]["parts"]
     return "".join(part.get("text", "") for part in parts).strip()
 
 
@@ -164,11 +161,14 @@ def ask(question, features, chance_high, visitor, send=None):
               f"\n\nThe user's question:\n{question}")
     try:
         answer = (send or call_gemini)(prompt)
-    except urllib.error.HTTPError as error:
-        if error.code == 429:
+    except httpx.HTTPStatusError as error:
+        # the real reason goes to the terminal, a simple one to the user
+        print("Gemini error:", error.response.status_code, error.response.text[:300])
+        if error.response.status_code == 429:
             raise CoachError(429, "The coach has reached today's free limit. Try again tomorrow.")
         raise CoachError(502, "The coach could not answer right now. Try again.")
-    except Exception:
+    except Exception as error:
+        print("Gemini error:", repr(error))
         raise CoachError(502, "The coach could not answer right now. Try again.")
     if not answer:
         raise CoachError(502, "The coach could not answer that. Try asking differently.")
