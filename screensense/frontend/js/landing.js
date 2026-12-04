@@ -130,6 +130,16 @@
     statMonths.textContent = oneDecimal(days / 30.4);
     statYears.textContent = oneDecimal((days / DAYS_IN_YEAR) * YEARS_20_TO_60);
 
+    // the 3D phone (landing3d.js) listens for this
+    const years = oneDecimal((days / DAYS_IN_YEAR) * YEARS_20_TO_60);
+    window.SSLifeClock = { hours, hoursLabel: `${hours}h`, days, endLabel: dateLabel(days), years };
+    window.dispatchEvent(new CustomEvent("lifeclock", { detail: window.SSLifeClock }));
+    const summary = el("clockSummary");
+    if (summary) {
+      summary.textContent = `At ${hoursText(hours)} a day, your phone takes ${days} days of every year, ` +
+        `every day from 1 January to ${dateLabel(days)}.`;
+    }
+
     const min = Number(input.min);
     const max = Number(input.max);
     input.style.setProperty("--fill", `${((hours - min) / (max - min)) * 100}%`);

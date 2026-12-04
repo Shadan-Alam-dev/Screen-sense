@@ -91,26 +91,38 @@
           </ul>
         </div>
 
-        <!-- Life Clock preview -->
-        <aside class="clock-card" aria-labelledby="clockTitle">
-          <div class="clock-head">
-            <span class="clock-label">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-              Your life clock
-            </span>
-            <span class="clock-hint">Each dot is one day of the year</span>
-          </div>
+        <div class="hero-visual">
+          <!-- 3D phone showing the life clock (js/landing3d.js) -->
+          <div class="hero-phone" id="heroPhone" aria-hidden="true"></div>
+          <p class="sr-only" id="clockSummary" aria-live="polite"></p>
 
-          <p class="clock-title" id="clockTitle">
-            At <strong id="clockHours">7 hours</strong> a day, your phone takes
-            <span class="clock-days"><span id="clockDays">106</span> days</span> of every year.
-          </p>
+          <!-- flat life clock: shown only if 3D can't load -->
+          <aside class="clock-card" aria-labelledby="clockTitle">
+            <div class="clock-head">
+              <span class="clock-label">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                Your life clock
+              </span>
+              <span class="clock-hint">Each dot is one day of the year</span>
+            </div>
 
-          <div class="year" id="year" role="img" aria-label="A calendar year as dots; the first 106 days are filled for time on the phone"></div>
+            <p class="clock-title" id="clockTitle">
+              At <strong id="clockHours">7 hours</strong> a day, your phone takes
+              <span class="clock-days"><span id="clockDays">106</span> days</span> of every year.
+            </p>
 
-          <p class="clock-compare" id="clockCompare">Like spending every day from 1 Jan to 16 Apr on your phone.</p>
+            <div class="year" id="year" role="img" aria-label="A calendar year as dots; the first 106 days are filled for time on the phone"></div>
 
-          <div class="clock-slider">
+            <p class="clock-compare" id="clockCompare">Like spending every day from 1 Jan to 16 Apr on your phone.</p>
+
+            <dl class="clock-stats">
+              <div><dt>Every year</dt><dd><span id="statDays">106</span> days</dd></div>
+              <div><dt>That's about</dt><dd><span id="statMonths">3.5</span> months</dd></div>
+              <div><dt>Age 20 to 60</dt><dd><span id="statYears">11.7</span> years</dd></div>
+            </dl>
+          </aside>
+
+          <div class="clock-slider hero-slider">
             <div class="clock-slider-head">
               <label for="hoursInput">Move to your daily screen time</label>
               <output id="hoursOut" for="hoursInput">7h</output>
@@ -118,13 +130,7 @@
             <input type="range" id="hoursInput" min="1" max="12" step="0.5" value="7">
             <div class="clock-scale" aria-hidden="true"><span style="left:0%">1h</span><span style="left:27.27%">4h</span><span style="left:63.64%">8h</span><span style="left:100%">12h</span></div>
           </div>
-
-          <dl class="clock-stats">
-            <div><dt>Every year</dt><dd><span id="statDays">106</span> days</dd></div>
-            <div><dt>That's about</dt><dd><span id="statMonths">3.5</span> months</dd></div>
-            <div><dt>Age 20 to 60</dt><dd><span id="statYears">11.7</span> years</dd></div>
-          </dl>
-        </aside>
+        </div>
       </div>
     </section>
 
@@ -249,13 +255,15 @@
         </svg>
         ScreenSense
       </a>
-      <nav class="footer-links" aria-label="Footer">
-        <a href="check.html">Start check</a>
-        <a href="report.html">Report</a>
-        <a href="today.html">Today</a>
-        <a href="alerts.html">App alerts</a>
-      </nav>
-      <p class="footer-note">ScreenSense gives guidance, not a medical diagnosis.</p>
+      <div class="footer-note">
+        <p><strong>ScreenSense is an awareness tool, not a medical device.</strong>
+          It gives guidance, not a diagnosis. If you have chest pain, a racing heart,
+          or sleep or eye problems that don't go away, please see a doctor.</p>
+        <p>Your screenshot is read inside your browser and is never uploaded. Your answers
+          are used only to make your report and are not saved on our server. Questions you
+          ask the AI coach are answered by Google Gemini.</p>
+        <p class="footer-small">An NTCC minor project by the ScreenSense team, 2026.</p>
+      </div>
     </div>
   </footer>
 
@@ -264,6 +272,6 @@
   <script src="js/common.js"></script>
   <script src="js/motion.js"></script>
   <script src="js/landing.js"></script>
-  <script type="module" src="js/phone3d.js"></script>
+  <script type="module" src="js/landing3d.js"></script>
 </body>
 </html>

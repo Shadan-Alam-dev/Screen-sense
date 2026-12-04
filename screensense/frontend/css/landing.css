@@ -516,7 +516,36 @@
   color: var(--night-text);
 }
 
-/* 3D phone (js/phone3d.js); falls back to the flat cards */
+/* hero: 3D phone with the life clock (js/landing3d.js) */
+.hero-visual {
+  width: 100%;
+  max-width: 500px;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.hero-phone {
+  display: none;
+  position: relative;
+  height: 600px;
+  margin: -24px 0 -8px;
+}
+.hero-phone canvas { width: 100% !important; height: 100% !important; display: block; }
+.hero-visual.has-3d .hero-phone { display: block; }
+.hero-visual.has-3d .clock-card { display: none; }
+.hero-slider {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 18px 22px 14px;
+  box-shadow: 0 20px 50px -30px rgba(21, 24, 29, 0.25);
+}
+@media (max-width: 640px) {
+  .hero-phone { height: 500px; }
+}
+
+/* band: 3D phone (js/landing3d.js); falls back to the flat cards */
 .band-visual {
   position: relative;
   width: 100%;
