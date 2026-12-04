@@ -211,9 +211,14 @@ export function createStagePhone(stage, screens) {
   // CSS uses it to bring the text in line by line. Sections the phone
   // is not near go back to 0.
 
+  // the box that holds a slot's text: its <section>, else its parent
+  const holderOf = (slot) => slot.closest("section") || slot.parentElement;
   const arrivals = new Map();
-  document.querySelectorAll(".phone-slot").forEach((slot) => arrivals.set(slot.closest("section"), { goal: 0, now: 0 }));
-  const arrive = (slot, value) => { arrivals.get(slot.closest("section")).goal = Math.max(arrivals.get(slot.closest("section")).goal, value); };
+  document.querySelectorAll(".phone-slot").forEach((slot) => arrivals.set(holderOf(slot), { goal: 0, now: 0 }));
+  const arrive = (slot, value) => {
+    const a = arrivals.get(holderOf(slot));
+    if (a) a.goal = Math.max(a.goal, value);
+  };
 
   function updateArrivals(dt) {
     arrivals.forEach((a, section) => {
@@ -232,6 +237,7 @@ export function createStagePhone(stage, screens) {
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const place = placeAlongSlots();
+    scene.visible = Boolean(place); // no slot on this screen size: no phone
 
     if (place) {
       const { from, to, t } = place;
