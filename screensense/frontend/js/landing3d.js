@@ -52,7 +52,8 @@ function showStep(index) {
     tab.classList.toggle("is-active", on);
     tab.setAttribute("aria-pressed", String(on));
   });
-  list.style.setProperty("--step", index); // the teal line slides to this step
+  // the line pieces before the lit step turn teal
+  tabs.forEach((tab, i) => tab.parentElement.classList.toggle("is-done", i < index));
   howSlot.dataset.screen = tabs[index].dataset.screen;
 }
 
@@ -86,14 +87,15 @@ new IntersectionObserver(([entry]) => {
 // ---------- 3. one scroll = one section ----------
 
 const sections = [...document.querySelectorAll(".hero, .how, .final")];
-const PUSH_NEEDED = 40;      // how hard you must scroll (wheel units)
-const GLIDE_MS = 900;        // time for the smooth scroll
-const QUIET_MS = 220;        // gap that ends one scroll gesture
+const PUSH_NEEDED = 15;      // how hard you must scroll (wheel units)
+const GLIDE_MS = 1100;       // time for the glide between sections
+const QUIET_MS = 160;        // gap that ends one scroll gesture
 
 let moving = false;          // gliding right now
 let waitForQuiet = false;    // ignore trackpad "momentum" after a glide
 let pushed = 0;
 let lastWheel = 0;
+let lastSize = 0;           // size of the last wheel step
 
 function stops() {
   const header = document.querySelector(".site-header").offsetHeight;
@@ -118,8 +120,23 @@ function glide(direction) {
   if (to === from) return;
   moving = true;
   waitForQuiet = true;
-  window.scrollTo({ top: list[to], behavior: reduceMotion ? "auto" : "smooth" });
-  setTimeout(() => { moving = false; }, GLIDE_MS);
+  if (reduceMotion) {
+    window.scrollTo(0, list[to]);
+    moving = false;
+    return;
+  }
+  // our own glide: starts gently, speeds up, settles gently
+  const start = window.scrollY;
+  const distance = list[to] - start;
+  const began = performance.now();
+  const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  function step(now) {
+    const p = Math.min(1, (now - began) / GLIDE_MS);
+    window.scrollTo(0, start + distance * ease(p));
+    if (p < 1) requestAnimationFrame(step);
+    else moving = false;
+  }
+  requestAnimationFrame(step);
 }
 
 const wideScreen = () => window.innerWidth > 900;
@@ -128,15 +145,21 @@ window.addEventListener("wheel", (e) => {
   if (!wideScreen() || e.ctrlKey) return; // phones scroll normally; ctrl = zoom
   e.preventDefault();
   const now = performance.now();
+  const size = Math.abs(e.deltaY);
   const quiet = now - lastWheel > QUIET_MS;
+  // trackpad momentum only ever slows down, so speeding up means fresh
+  // fingers: a new swipe, even before the old momentum has stopped
+  const jump = size >= lastSize + 2;
   lastWheel = now;
+  lastSize = size;
 
   if (moving) return;
   if (waitForQuiet) {
-    if (!quiet) return;      // still the same gesture's momentum
+    if (!quiet && !jump) return;   // still the last swipe's momentum
     waitForQuiet = false;
+    pushed = 0;
   }
-  if (quiet) pushed = 0;     // a new gesture starts
+  if (quiet) pushed = 0;           // a new gesture starts
   pushed += e.deltaY;
   if (Math.abs(pushed) < PUSH_NEEDED) return;
   glide(Math.sign(pushed));

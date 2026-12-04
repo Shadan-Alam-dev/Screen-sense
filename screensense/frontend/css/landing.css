@@ -172,32 +172,35 @@
 .how-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 28px; }
 .how-copy .section-head { margin-bottom: 0; }
 
-/* the steps sit on a thin line; a teal line slides down to the lit one */
+/* the steps sit on a thin line: one piece from each circle to the
+   next (none after the last). Pieces before the lit step turn teal. */
 .step-tabs {
-  --step: 0;
   list-style: none;
   margin: 0;
   padding: 0;
   width: 100%;
-  position: relative;
   display: grid;
   gap: 4px;
 }
-.step-tabs::before,
-.step-tabs::after {
+.step-tabs > li { position: relative; }
+.step-tabs > li:not(:last-child)::before,
+.step-tabs > li:not(:last-child)::after {
   content: "";
   position: absolute;
   left: 17px;
-  top: 32px;
+  top: 32px;              /* middle of this circle */
+  bottom: -36px;          /* middle of the next circle */
   width: 2px;
   border-radius: 1px;
 }
-.step-tabs::before { bottom: 32px; background: var(--line); }
-.step-tabs::after {
-  height: calc(var(--step) * (100% - 64px) / 2);
+.step-tabs > li::before { background: var(--line); }
+.step-tabs > li::after {
   background: var(--teal);
-  transition: height .7s cubic-bezier(.65, 0, .35, 1);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform .6s cubic-bezier(.65, 0, .35, 1);
 }
+.step-tabs > li.is-done::after { transform: scaleY(1); }
 .step-tab {
   position: relative;
   width: 100%;
