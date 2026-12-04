@@ -6,12 +6,12 @@
 //    shows on the phone, and every few seconds the next one lights up
 //    (a teal line slides down to it).
 //    Clicking or hovering a step shows it straight away.
-// 3. Wide screens: one scroll = one section. A light touch does
-//    nothing; a proper scroll glides to the next section, centred
-//    under the header.
+// 3. Wide screens: one scroll = one section, centred under the header.
+//    One mouse notch or one swipe is enough; a trackpad's leftover
+//    momentum is ignored so it never skips a section.
 
-import { createStagePhone, createFlatPhones } from "./phone3d.js";
-import { makeScreens } from "./phone-screens.js";
+import { createStagePhone, createFlatPhones } from "./phone3d.js?v=7";
+import { makeScreens } from "./phone-screens.js?v=7";
 
 const STEP_SECONDS = 6;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -87,13 +87,11 @@ new IntersectionObserver(([entry]) => {
 // ---------- 3. one scroll = one section ----------
 
 const sections = [...document.querySelectorAll(".hero, .how, .final")];
-const PUSH_NEEDED = 15;      // how hard you must scroll (wheel units)
 const GLIDE_MS = 1100;       // time for the glide between sections
-const QUIET_MS = 160;        // gap that ends one scroll gesture
+const QUIET_MS = 300;        // gap that ends one scroll gesture
 
 let moving = false;          // gliding right now
 let waitForQuiet = false;    // ignore trackpad "momentum" after a glide
-let pushed = 0;
 let lastWheel = 0;
 let lastSize = 0;           // size of the last wheel step
 
@@ -144,26 +142,27 @@ const wideScreen = () => window.innerWidth > 900;
 window.addEventListener("wheel", (e) => {
   if (!wideScreen() || e.ctrlKey) return; // phones scroll normally; ctrl = zoom
   e.preventDefault();
+  if (!e.deltaY) return;                  // sideways scroll
+
   const now = performance.now();
   const size = Math.abs(e.deltaY);
   const quiet = now - lastWheel > QUIET_MS;
-  // trackpad momentum only ever slows down, so speeding up means fresh
-  // fingers: a new swipe, even before the old momentum has stopped
-  const jump = size >= lastSize + 2;
+  // trackpad momentum only slows down, so speeding up = a fresh swipe
+  const speedingUp = size >= lastSize + 2;
   lastWheel = now;
   lastSize = size;
 
-  if (moving) return;
+  if (moving) return;                     // already gliding
   if (waitForQuiet) {
-    if (!quiet && !jump) return;   // still the last swipe's momentum
+    // after a glide, the trackpad keeps sending small "momentum" steps:
+    // ignore them until a pause or a fresh, faster swipe
+    if (size < 3 || (!quiet && !speedingUp)) return;
     waitForQuiet = false;
-    pushed = 0;
   }
-  if (quiet) pushed = 0;           // a new gesture starts
-  pushed += e.deltaY;
-  if (Math.abs(pushed) < PUSH_NEEDED) return;
-  glide(Math.sign(pushed));
-  pushed = 0;
+
+  // the first movement of a new scroll (one mouse notch, or the start
+  // of a swipe) is enough to go to the next section
+  glide(Math.sign(e.deltaY));
 }, { passive: false });
 
 window.addEventListener("keydown", (e) => {
