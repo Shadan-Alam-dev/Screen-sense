@@ -99,79 +99,76 @@
       </div>
     </section>
 
-    <!-- ===== How it works: the phone stays on the left, steps change on the right ===== -->
-    <section class="story" id="how">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-eyebrow">How it works</span>
-          <h2 class="section-title">Three steps. No typing marathon.</h2>
-          <p class="section-lead">Your phone already knows most of the answers. We just read them and ask what it can't.</p>
-        </div>
-      </div>
+    <!-- ===== How it works: phone on the left, steps on the right ===== -->
+    <section class="how" id="how">
+      <div class="container how-grid">
+        <div class="phone-slot how-slot" id="howSlot" data-screen="numbers" data-side="left" aria-hidden="true"></div>
 
-      <div class="story-track" id="storyTrack">
-        <div class="story-sticky">
-          <div class="container story-grid">
-            <div class="phone-slot story-slot" id="storySlot" data-screen="numbers" data-side="left" aria-hidden="true"></div>
-
-            <div class="story-chapters">
-              <ol class="story-progress" aria-hidden="true">
-                <li class="is-active"></li><li></li><li></li><li></li>
-              </ol>
-
-              <article class="chapter is-active" data-screen="numbers">
-                <div class="phone-slot chapter-slot" data-screen="numbers" data-side="center" aria-hidden="true"></div>
-                <span class="chapter-num">Step 1</span>
-                <h3 class="chapter-title">Share your numbers</h3>
-                <p class="chapter-text">Drop a Digital Wellbeing or Screen Time screenshot. We read your screen time, unlocks and notifications right in your browser. Or just type them.</p>
-              </article>
-
-              <article class="chapter" data-screen="questions">
-                <div class="phone-slot chapter-slot" data-screen="questions" data-side="center" aria-hidden="true"></div>
-                <span class="chapter-num">Step 2</span>
-                <h3 class="chapter-title">Answer one-tap questions</h3>
-                <p class="chapter-text">Sleep, eyes, stress, headaches and focus. Ten quick taps, about 30 seconds in total.</p>
-              </article>
-
-              <article class="chapter" data-screen="report">
-                <div class="phone-slot chapter-slot" data-screen="report" data-side="center" aria-hidden="true"></div>
-                <span class="chapter-num">Step 3</span>
-                <h3 class="chapter-title">Get your report and a plan</h3>
-                <p class="chapter-text">Our ML model predicts your health risk. You get a body map, one 7-day challenge and a daily tracker.</p>
-                <a class="btn btn-primary btn-lg" href="check.html">
-                  Start the 30-second check
-                  <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                </a>
-              </article>
-
-              <article class="chapter" data-screen="feed">
-                <div class="phone-slot chapter-slot" data-screen="feed" data-side="center" aria-hidden="true"></div>
-                <span class="chapter-num">Android app</span>
-                <h3 class="chapter-title">Stop the scroll while it's happening.</h3>
-                <p class="chapter-text">Tick the apps that eat your time, like Instagram or YouTube. While one is open, ScreenSense nudges you every 15 min, 30 min or 1 hour.</p>
-                <a class="btn btn-ghost btn-lg" href="alerts.html">
-                  Set up app alerts
-                  <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                </a>
-              </article>
-            </div>
+        <div class="how-copy">
+          <div class="section-head">
+            <span class="section-eyebrow">How it works</span>
+            <h2 class="section-title">Three steps. No typing marathon.</h2>
+            <p class="section-lead">Your phone already knows most of the answers. We just read them and ask what it can't.</p>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- ===== Last call ===== -->
-    <section class="final">
-      <div class="container final-grid">
-        <div class="final-copy reveal">
-          <h2 class="section-title">See what your phone is doing to you.</h2>
-          <p class="section-lead">One screenshot, ten taps, and a plan you can start tonight.</p>
+          <!-- the phone shows the step that is lit; it moves on by itself -->
+          <ol class="step-tabs" id="stepTabs">
+              <li>
+                <button class="step-tab is-active" type="button" data-screen="numbers" aria-pressed="true">
+                  <span class="step-tab-num">1</span>
+                  <span class="step-tab-body">
+                    <span class="step-tab-title">Share your numbers</span>
+                    <span class="step-tab-text">Drop a Digital Wellbeing or Screen Time screenshot, or just type them.</span>
+                  </span>
+                  <span class="step-tab-timer" aria-hidden="true"></span>
+                </button>
+              </li>
+              <li>
+                <button class="step-tab" type="button" data-screen="questions" aria-pressed="false">
+                  <span class="step-tab-num">2</span>
+                  <span class="step-tab-body">
+                    <span class="step-tab-title">Answer one-tap questions</span>
+                    <span class="step-tab-text">Sleep, eyes, stress, headaches and focus. About 30 seconds.</span>
+                  </span>
+                  <span class="step-tab-timer" aria-hidden="true"></span>
+                </button>
+              </li>
+              <li>
+                <button class="step-tab" type="button" data-screen="report" aria-pressed="false">
+                  <span class="step-tab-num">3</span>
+                  <span class="step-tab-body">
+                    <span class="step-tab-title">Get your report and a plan</span>
+                    <span class="step-tab-text">Our ML model predicts your risk and gives you a 7-day challenge.</span>
+                  </span>
+                  <span class="step-tab-timer" aria-hidden="true"></span>
+                </button>
+              </li>
+          </ol>
+
           <a class="btn btn-primary btn-lg" href="check.html">
             Start the 30-second check
             <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
         </div>
-        <div class="phone-slot final-slot" data-screen="ready" data-side="right" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- ===== Last section: Android alerts + start ===== -->
+    <section class="final">
+      <div class="container final-grid">
+        <div class="final-copy reveal">
+          <span class="section-eyebrow">Android app</span>
+          <h2 class="section-title">Stop the scroll while it's happening.</h2>
+          <p class="section-lead">Tick the apps that eat your time, like Instagram or YouTube. While one is open, ScreenSense nudges you every 15 min, 30 min or 1 hour.</p>
+          <div class="final-actions">
+            <a class="btn btn-primary btn-lg" href="check.html">
+              Start the 30-second check
+              <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn-ghost btn-lg" href="alerts.html">Set up app alerts</a>
+          </div>
+        </div>
+        <div class="phone-slot final-slot" data-screen="feed" data-side="right" aria-hidden="true"></div>
       </div>
     </section>
   </main>

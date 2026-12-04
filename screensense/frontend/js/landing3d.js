@@ -1,14 +1,16 @@
-// landing3d.js: the landing page's scroll story
+// landing3d.js: the landing page's phone and "How it works" steps
 //
 // 1. Starts the 3D phone (phone3d.js) with its screens (phone-screens.js).
 //    Without WebGL, each slot gets a flat phone instead.
-// 2. "How it works": while you scroll through it, the section stays on
-//    screen and the chapters on the right change one by one
-//    (step 1, 2, 3, Android app). The phone on the left shows the
-//    screen for the chapter that is showing.
+// 2. "How it works": the three steps take turns. The lit step's screen
+//    shows on the phone, and after a few seconds the next one lights up.
+//    Clicking or hovering a step shows it straight away.
 
 import { createStagePhone, createFlatPhones } from "./phone3d.js";
 import { makeScreens } from "./phone-screens.js";
+
+const STEP_SECONDS = 5;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------- 1. the phone ----------
 
@@ -18,41 +20,57 @@ if (!createStagePhone(stage, makeScreens())) {
   createFlatPhones(makeScreens);
 }
 
-// ---------- 2. chapters ----------
+// ---------- 2. steps ----------
 
-const track = document.getElementById("storyTrack");
-const storySlot = document.getElementById("storySlot");
-const chapters = [...document.querySelectorAll(".chapter")];
-const bars = [...document.querySelectorAll(".story-progress li")];
-let shown = -1;
+const list = document.getElementById("stepTabs");
+const tabs = [...list.querySelectorAll(".step-tab")];
+const howSlot = document.getElementById("howSlot");
+list.style.setProperty("--step-time", `${STEP_SECONDS}s`);
 
-function updateChapters() {
-  // on phones the chapters are just stacked, nothing to do
-  if (!storySlot.offsetParent) {
-    chapters.forEach((c) => c.removeAttribute("inert"));
-    shown = -1;
-    return;
-  }
+let current = 0;
+let timer = null;
 
-  // how far we are through the tall track: 0 → 1
-  const r = track.getBoundingClientRect();
-  const sticky = track.firstElementChild.offsetHeight;
-  const progress = Math.min(1, Math.max(0, -r.top / (r.height - sticky)));
-  const index = Math.min(chapters.length - 1, Math.floor(progress * chapters.length));
-  if (index === shown) return;
-  shown = index;
-
-  chapters.forEach((c, i) => {
-    c.classList.toggle("is-active", i === index);
-    c.classList.toggle("is-past", i < index);
-    // hidden chapters can't be reached with the Tab key
-    if (i === index) c.removeAttribute("inert");
-    else c.setAttribute("inert", "");
+function showStep(index) {
+  current = index;
+  tabs.forEach((tab, i) => {
+    const on = i === index;
+    tab.classList.toggle("is-active", on);
+    tab.setAttribute("aria-pressed", String(on));
+    // restart the little progress bar
+    const bar = tab.querySelector(".step-tab-timer");
+    bar.style.animation = "none";
+    void bar.offsetWidth;
+    bar.style.animation = "";
   });
-  bars.forEach((b, i) => b.classList.toggle("is-active", i <= index));
-  storySlot.dataset.screen = chapters[index].dataset.screen;
+  howSlot.dataset.screen = tabs[index].dataset.screen;
 }
 
-window.addEventListener("scroll", updateChapters, { passive: true });
-window.addEventListener("resize", updateChapters);
-updateChapters();
+function startAuto() {
+  stopAuto();
+  if (reduceMotion) return;
+  list.classList.remove("is-paused");
+  timer = setInterval(() => showStep((current + 1) % tabs.length), STEP_SECONDS * 1000);
+}
+
+function stopAuto() {
+  clearInterval(timer);
+  timer = null;
+}
+
+tabs.forEach((tab, i) => {
+  tab.addEventListener("click", () => { showStep(i); startAuto(); });
+  tab.addEventListener("pointerenter", () => {
+    showStep(i);
+    stopAuto();
+    list.classList.add("is-paused");
+  });
+});
+list.addEventListener("pointerleave", startAuto);
+
+// only take turns while the section is on screen, starting from step 1
+new IntersectionObserver(([entry]) => {
+  if (entry.isIntersecting) { showStep(0); startAuto(); }
+  else stopAuto();
+}, { threshold: 0.4 }).observe(list);
+
+if (reduceMotion) list.classList.add("is-paused");

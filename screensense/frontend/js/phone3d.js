@@ -31,17 +31,20 @@ export function webglWorks() {
   }
 }
 
-// the visible slot closest to the middle of the window
+// the slot that shows the most on screen right now
+// (if none is on screen, the one closest to the middle)
 export function pickSlot() {
-  const middle = window.innerHeight / 2;
-  let best = null, bestGap = Infinity;
+  const winH = window.innerHeight;
+  let best = null, bestShown = 0, closest = null, closestGap = Infinity;
   document.querySelectorAll(".phone-slot").forEach((slot) => {
     const r = slot.getBoundingClientRect();
     if (!r.height || !slot.offsetParent) return; // hidden on this screen size
-    const gap = Math.abs(r.top + r.height / 2 - middle);
-    if (gap < bestGap) { best = slot; bestGap = gap; }
+    const shown = Math.max(0, Math.min(r.bottom, winH) - Math.max(r.top, 0)) / r.height;
+    if (shown > bestShown) { best = slot; bestShown = shown; }
+    const gap = Math.abs(r.top + r.height / 2 - winH / 2);
+    if (gap < closestGap) { closest = slot; closestGap = gap; }
   });
-  return best;
+  return best || closest;
 }
 
 export function createStagePhone(stage, screens) {

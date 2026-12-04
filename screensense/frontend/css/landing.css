@@ -154,76 +154,88 @@
   color: var(--ink-2);
 }
 
-/* ---------- how it works: pinned story ---------- */
+/* ---------- how it works: phone left, steps right ---------- */
 
-.story {
-  padding-top: 96px;
+.how {
+  padding: 96px 0;
   background: var(--surface);
   border-top: 1px solid var(--line);
 }
-.story .section-head { margin-bottom: 0; }
-
-/* the track is tall; the sticky part stays on screen while you scroll it */
-.story-track { height: 400vh; }
-.story-sticky {
-  position: sticky;
-  top: var(--header-h);
-  height: calc(100vh - var(--header-h));
-  display: flex;
-  align-items: center;
-}
-.story-grid {
-  width: 100%;
+.how-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 64px;
   align-items: center;
 }
-.story-slot { height: min(640px, calc(100vh - var(--header-h) - 80px)); }
+.how-slot { height: min(620px, calc(100vh - var(--header-h) - 120px)); min-height: 460px; }
+.how-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 28px; }
+.how-copy .section-head { margin-bottom: 0; }
 
-.story-chapters { position: relative; height: 420px; }
-
-.story-progress {
+.step-tabs {
   list-style: none;
   margin: 0;
   padding: 0;
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  gap: 8px;
+  width: 100%;
+  display: grid;
+  gap: 10px;
 }
-.story-progress li {
-  width: 36px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line);
-  transition: background .3s;
-}
-.story-progress li.is-active { background: var(--teal); }
-
-.chapter {
-  position: absolute;
-  inset: 32px 0 0;
+.step-tab {
+  position: relative;
+  width: 100%;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: flex-start;
-  gap: 18px;
-  opacity: 0;
-  transform: translateY(28px);
-  transition: opacity .5s ease, transform .5s ease;
-  pointer-events: none;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background .25s, border-color .25s, box-shadow .25s;
 }
-.chapter.is-active { opacity: 1; transform: none; pointer-events: auto; }
-.chapter.is-past { transform: translateY(-28px); }
-.chapter-slot { display: none; }
-.chapter-num { color: var(--teal); font-weight: 600; font-size: 15px; }
-.chapter-title { font-size: clamp(30px, 3vw, 42px); font-weight: 700; line-height: 1.1; }
-.chapter-text { max-width: 480px; font-size: 18px; line-height: 1.6; color: var(--ink-2); }
-.chapter .btn { margin-top: 8px; }
+.step-tab:hover { background: var(--bg); }
+.step-tab.is-active {
+  background: var(--bg);
+  border-color: var(--line);
+  box-shadow: 0 14px 34px -24px rgba(21, 24, 29, 0.35);
+}
+.step-tab-num {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-weight: 600;
+  transition: background .25s, color .25s;
+}
+.step-tab.is-active .step-tab-num { background: var(--teal); color: #fff; }
+.step-tab-body { display: flex; flex-direction: column; gap: 4px; }
+.step-tab-title { font-family: var(--font-display); font-size: 19px; font-weight: 600; color: var(--ink); }
+.step-tab-text { font-size: 15px; line-height: 1.5; color: var(--ink-2); }
 
-/* ---------- last call ---------- */
+/* thin bar that fills while a step is showing */
+.step-tab-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--teal);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.step-tab.is-active .step-tab-timer { animation: step-timer var(--step-time, 5s) linear forwards; }
+.step-tabs.is-paused .step-tab-timer { animation: none; transform: scaleX(0); }
+@keyframes step-timer { to { transform: scaleX(1); } }
+
+/* ---------- last section ---------- */
 
 .final {
   padding: 96px 0 128px;
@@ -235,36 +247,24 @@
   gap: 64px;
   align-items: center;
 }
-.final-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
-.final-slot { height: min(460px, calc(100vh - 400px)); min-height: 360px; }
+.final-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.final-copy .section-lead { max-width: 520px; }
+.final-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.final-slot { height: min(460px, calc(100vh - 420px)); min-height: 380px; }
 
-/* ---------- phones and tablets: no pinning, a slot per chapter ---------- */
+/* ---------- phones and tablets: phone above the text ---------- */
 
 @media (max-width: 900px) {
-  .hero-grid, .final-grid { grid-template-columns: 1fr; gap: 32px; }
-  .hero-slot { height: 500px; min-height: 0; }
-
-  .story-track { height: auto; }
-  .story-sticky { position: static; height: auto; }
-  .story-grid { display: block; }
-  .story-slot, .story-progress { display: none; }
-  .story-chapters { height: auto; }
-  .chapter {
-    position: static;
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-    padding: 48px 0 24px;
-  }
-  .chapter-slot { display: block; width: 100%; height: 460px; }
-  .final-slot { height: 440px; min-height: 0; }
+  .hero-grid, .how-grid, .final-grid { grid-template-columns: 1fr; gap: 32px; }
+  .hero-slot, .how-slot, .final-slot { height: 480px; min-height: 0; }
+  .final-slot { order: -1; }
 }
 
 @media (max-width: 640px) {
   .hero { padding: 40px 0 48px; }
   .hero-lead { font-size: 17px; }
-  .hero-actions .btn { width: 100%; }
-  .story { padding-top: 64px; }
-  .final { padding: 64px 0; }
-  .final-copy .btn { width: 100%; }
+  .hero-actions .btn, .how-copy > .btn, .final-actions .btn { width: 100%; }
+  .final-actions { width: 100%; }
+  .how, .final { padding: 64px 0; }
+  .hero-slot, .how-slot, .final-slot { height: 440px; }
 }
