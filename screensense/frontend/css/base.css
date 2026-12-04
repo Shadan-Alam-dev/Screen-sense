@@ -2,6 +2,7 @@
    tokens, reset, type, buttons, header, footer */
 
 :root {
+  --header-h: 62px;
   --bg: #F6F5F1;
   --surface: #FFFFFF;
   --ink: #15181D;
@@ -132,20 +133,27 @@ a { color: var(--teal); }
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(246, 245, 241, 0.88);
-  backdrop-filter: saturate(160%) blur(12px);
-  -webkit-backdrop-filter: saturate(160%) blur(12px);
+  background: rgba(246, 245, 241, 0.72);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
   border-bottom: 1px solid transparent;
   transition: border-color .2s;
 }
-.site-header.is-scrolled { border-bottom-color: var(--line); }
+.site-header.is-scrolled {
+  border-bottom-color: var(--line);
+  box-shadow: 0 10px 30px -22px rgba(21, 24, 29, 0.35);
+}
 
 .header-inner {
   display: flex;
   align-items: center;
   gap: 32px;
-  height: 76px;
+  height: var(--header-h);
 }
+.site-header .brand { font-size: 19px; }
+.site-header .brand svg { width: 26px; height: 26px; }
+.site-header .btn-sm { height: 38px; padding: 0 16px; font-size: 14px; border-radius: 10px; }
+
 
 .brand {
   display: flex;
@@ -162,14 +170,14 @@ a { color: var(--teal); }
 .main-nav {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 28px;
   margin-left: auto;
 }
 .main-nav a {
   position: relative;
   color: var(--ink);
   text-decoration: none;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 500;
   padding: 6px 0;
 }
@@ -189,8 +197,8 @@ a { color: var(--teal); }
 
 .nav-toggle {
   display: none;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   margin-left: auto;
   border: 1.5px solid var(--line-2);
   border-radius: 12px;
@@ -349,14 +357,15 @@ a { color: var(--teal); }
 /* ---------- small screens ---------- */
 
 @media (max-width: 820px) {
+  :root { --header-h: 58px; }
   .container { padding: 0 20px; }
-  .header-inner { height: 68px; gap: 16px; }
+  .header-inner { gap: 16px; }
   .nav-toggle { display: inline-flex; }
   .header-cta { display: none; }
 
   .main-nav {
     position: absolute;
-    top: 68px;
+    top: var(--header-h);
     left: 0;
     right: 0;
     flex-direction: column;
