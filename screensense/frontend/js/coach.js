@@ -99,6 +99,7 @@
 
     whatifCard.hidden = false;
     layout();
+    window.SSMotion && SSMotion.bars(list);
   }
 
   // ---------- 2. ask ScreenSense ----------
@@ -141,7 +142,9 @@
     thinking.remove();
 
     if (reply && reply.ok && reply.data.answer) {
-      log.appendChild(answerNode(reply.data.answer));
+      const answer = answerNode(reply.data.answer);
+      log.appendChild(answer);
+      window.SSMotion && SSMotion.reply(answer);
     } else {
       const msg = (reply && reply.data && reply.data.error) || "The coach could not answer right now. Try again.";
       log.appendChild(el("div", "coach-msg coach-msg-error", msg));

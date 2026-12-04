@@ -79,7 +79,8 @@
   riskCard.classList.add(`is-${level.id}`);
   $("riskLevel").textContent = level.name;
   const pct = p > 0.99 ? ">99%" : p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`;
-  $("riskConf").textContent = `${pct} chance of high risk · Low under 40%, High over 70%`;
+  const pctEl = el("span", "", pct);
+  $("riskConf").replaceChildren(pctEl, " chance of high risk · Low under 40%, High over 70%");
 
   const tag = $("sourceTag");
   if (fromModel) {
@@ -103,9 +104,14 @@
   $("segHigh").setAttribute("d", arc(0.7 + GAP, 1));
   ({ low: $("segLow"), moderate: $("segMid"), high: $("segHigh") })[level.id].classList.add("is-active");
   $("gaugeImg").setAttribute("aria-label", `Risk gauge: ${level.name}, ${pct} chance of high risk`);
-  requestAnimationFrame(() => {
-    setTimeout(() => { $("needle").style.transform = `rotate(${-90 + p * 180}deg)`; }, 150);
-  });
+  // needle + number: GSAP animation (motion.js) if loaded, else CSS
+  const angle = -90 + p * 180;
+  window.SSMotion && SSMotion.countUp(pctEl, Math.round(p * 100), pct);
+  if (!(window.SSMotion && SSMotion.needle($("needle"), angle))) {
+    requestAnimationFrame(() => {
+      setTimeout(() => { $("needle").style.transform = `rotate(${angle}deg)`; }, 150);
+    });
+  }
 
   // ---------- biggest habit ----------
 
