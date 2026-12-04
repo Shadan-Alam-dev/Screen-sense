@@ -106,11 +106,25 @@ export function createStagePhone(stage, screens) {
   // light rays behind everything, turning very slowly
   const rays = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({ map: raysTexture(), transparent: true, depthWrite: false })
+    new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })
   );
   rays.renderOrder = -3;
   rays.visible = HOLY_LIGHT;
   scene.add(rays);
+
+  // dark mode: warm sunlight; light mode: soft teal rays (warm light
+  // doesn't show on a cream page). Switches with the theme toggle.
+  const RAYS = {
+    dark: raysTexture("255, 236, 190", "240, 205, 140", 1),
+    light: raysTexture("15, 118, 110", "15, 118, 110", 0.32),
+  };
+  const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
+  function matchTheme() {
+    rays.material.map = isDark() ? RAYS.dark : RAYS.light;
+    rays.material.needsUpdate = true;
+  }
+  matchTheme();
+  new MutationObserver(matchTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   // ---------- the phone: body + screen ----------
 
@@ -265,14 +279,17 @@ export function createStagePhone(stage, screens) {
 
       // the glow breathes slowly and gets brighter on hover
       const breathe = reduceMotion ? 1 : 1 + Math.sin(clock.elapsedTime * 0.9) * 0.05;
-      glow.position.set(now.x, now.y + float, -0.6);
+      // a plane at depth z must sit (CAMERA_Z - z) / CAMERA_Z further out
+      // to line up with the phone's middle on screen
+      const behind = (z) => (CAMERA_Z - z) / CAMERA_Z;
+      glow.position.set(now.x * behind(-0.6), (now.y + float) * behind(-0.6), -0.6);
       glow.scale.setScalar(now.scale * 2.9 * breathe);
       glow.material.opacity += ((hovering ? 0.95 : 0.7) - glow.material.opacity) * 0.08;
-      rays.position.set(now.x, now.y + float, -0.9);
+      rays.position.set(now.x * behind(-0.9), (now.y + float) * behind(-0.9), -0.9);
       rays.scale.setScalar(now.scale * 3.1 * breathe);
       if (!reduceMotion) rays.rotation.z += dt * 0.05;
       rays.material.opacity += ((hovering ? 0.9 : 0.65) - rays.material.opacity) * 0.08;
-      shadow.position.set(now.x, now.y - now.scale * PHONE_H * 0.56, -0.3);
+      shadow.position.set(now.x * behind(-0.3), (now.y - now.scale * PHONE_H * 0.56) * behind(-0.3), -0.3);
       shadow.scale.set(now.scale * 1.1, now.scale * 0.16, 1);
 
       // how close the phone is to each section, for the text (0 → 1)
@@ -341,8 +358,9 @@ export function createFlatPhones(makeScreens) {
 
 // ---------- helpers ----------
 
-// sunshine: thin warm rays from the middle, fading out at the edge
-function raysTexture() {
+// light rays from the middle, fading out at the edge.
+// core / ray: "r, g, b" colours; power scales how strong they are
+function raysTexture(coreRgb, rayRgb, power) {
   const size = 512, c = document.createElement("canvas");
   c.width = c.height = size;
   const ctx = c.getContext("2d");
@@ -352,10 +370,10 @@ function raysTexture() {
     const a = (k / RAYS) * Math.PI * 2;
     const spread = (k % 2 ? 0.035 : 0.06) * (0.7 + ((k * 37) % 10) / 15);
     const g = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid);
-    const strength = k % 3 === 0 ? 0.55 : 0.32;
-    g.addColorStop(0, `rgba(255, 236, 190, ${strength})`);
-    g.addColorStop(0.35, `rgba(240, 205, 140, ${strength * 0.45})`);
-    g.addColorStop(1, "rgba(240, 205, 140, 0)");
+    const strength = (k % 3 === 0 ? 0.55 : 0.32) * power;
+    g.addColorStop(0, `rgba(${coreRgb}, ${strength})`);
+    g.addColorStop(0.35, `rgba(${rayRgb}, ${strength * 0.45})`);
+    g.addColorStop(1, `rgba(${rayRgb}, 0)`);
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(mid, mid);
@@ -365,8 +383,8 @@ function raysTexture() {
   }
   // bright soft core
   const core = ctx.createRadialGradient(mid, mid, 0, mid, mid, mid * 0.5);
-  core.addColorStop(0, "rgba(255, 244, 214, 0.8)");
-  core.addColorStop(1, "rgba(255, 244, 214, 0)");
+  core.addColorStop(0, `rgba(${coreRgb}, ${0.8 * power})`);
+  core.addColorStop(1, `rgba(${coreRgb}, 0)`);
   ctx.fillStyle = core;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(c);
