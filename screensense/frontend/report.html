@@ -13,6 +13,7 @@
 
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/report.css">
+  <link rel="stylesheet" href="css/coach.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -180,6 +181,44 @@
           </section>
         </div>
 
+        <!-- ===== AI: why this result + ask ScreenSense (js/coach.js) ===== -->
+        <div class="row-2 ai-row" id="aiRow" hidden>
+          <section class="card whatif" id="whatifCard" aria-labelledby="whatifTitle" hidden>
+            <div class="card-head">
+              <span class="card-label card-label-teal">Why this result</span>
+              <span class="card-hint">Asked to the ML model</span>
+            </div>
+            <div class="whatif-top">
+              <h2 class="whatif-title" id="whatifTitle">What would lower your risk most</h2>
+              <span class="whatif-now">Today<b id="whatifNow"></b></span>
+            </div>
+            <ul class="whatif-list" id="whatifList"></ul>
+            <p class="whatif-all" id="whatifAll"></p>
+            <p class="whatif-note">The model was asked again with one habit changed each time.</p>
+          </section>
+
+          <section class="card coach" id="coachCard" aria-labelledby="coachTitle" hidden>
+            <div class="card-head">
+              <span class="card-label card-label-teal">Ask ScreenSense</span>
+              <span class="card-hint">AI coach, powered by Gemini</span>
+            </div>
+            <h2 class="coach-title" id="coachTitle">Questions about your result?</h2>
+            <div class="coach-log" id="coachLog" aria-live="polite"></div>
+            <div class="coach-chips">
+              <button type="button" class="coach-chip">How can I sleep better?</button>
+              <button type="button" class="coach-chip">Make me a 7-day plan</button>
+              <button type="button" class="coach-chip">Why is my risk this level?</button>
+            </div>
+            <form class="coach-form" id="coachForm">
+              <label class="sr-only" for="coachInput">Ask the coach</label>
+              <input id="coachInput" type="text" maxlength="300" autocomplete="off"
+                     placeholder="Ask about sleep, focus or screen time">
+              <button class="btn btn-primary btn-sm" id="coachAsk" type="submit">Ask</button>
+            </form>
+            <p class="coach-note">AI answers can be wrong and are not medical advice.</p>
+          </section>
+        </div>
+
         <!-- ===== What went in ===== -->
         <details class="card inputs">
           <summary>
@@ -235,5 +274,6 @@
   <script src="js/common.js"></script>
   <script src="js/score.js"></script>
   <script src="js/report.js"></script>
+  <script src="js/coach.js"></script>
 </body>
 </html>
