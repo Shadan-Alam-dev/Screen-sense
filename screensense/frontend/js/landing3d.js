@@ -10,8 +10,8 @@
 //    One mouse notch or one swipe is enough; a trackpad's leftover
 //    momentum is ignored so it never skips a section.
 
-import { createStagePhone, createFlatPhones } from "./phone3d.js?v=8";
-import { makeScreens } from "./phone-screens.js?v=8";
+import { createStagePhone, createFlatPhones } from "./phone3d.js?v=9";
+import { makeScreens } from "./phone-screens.js?v=9";
 
 const STEP_SECONDS = 6;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
