@@ -203,6 +203,17 @@ def ask_coach(body: CoachRequest, request: Request):
 
 
 # ---------- the website ----------
+# Browsers keep old copies of CSS/JS. "no-cache" makes them check with
+# the server each time, so a change shows up on a normal refresh.
+
+@app.middleware("http")
+async def always_fresh_files(request, call_next):
+    response = await call_next(request)
+    if not request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 # Mounted last, so /api/... routes above are matched first.
 # html=True makes "/" open index.html.
 
