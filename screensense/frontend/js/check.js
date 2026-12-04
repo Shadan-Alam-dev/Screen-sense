@@ -108,6 +108,8 @@
     if (r) r.checked = true;
   });
   Object.entries(draft.numbers || {}).forEach(([k, v]) => { if (inputs[k]) inputs[k].value = v; });
+  const restoredDraft =
+    Object.keys(draft.answers || {}).length + Object.keys(draft.numbers || {}).length > 0;
 
   // ---------- 3. progress ----------
 
@@ -148,6 +150,10 @@
     });
 
     $("progressLabel").textContent = `${answered} of ${QUESTIONS.length} answered`;
+
+    // "Start over" shows whenever anything is filled in
+    const anythingFilled = answered > 0 || Object.values(inputs).some((el) => el.value !== "");
+    $("draftNote").hidden = !anythingFilled;
     const badge = $("numbersBadge");
     badge.textContent = numbersDone ? "Phone numbers: done" : "Phone numbers: not yet";
     badge.classList.toggle("is-done", numbersDone);
@@ -287,6 +293,42 @@
     fileInput.click();
   });
 
+  // ---------- start over ----------
+  // clears every answer, the screenshot and the saved draft
+
+  function startOver() {
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* storage off */ }
+    form.reset();
+
+    form.querySelectorAll(".field").forEach((field) => {
+      field.classList.remove("is-auto", "is-invalid");
+      const tag = field.querySelector(".field-tag");
+      if (tag) tag.hidden = true;
+    });
+    form.querySelectorAll(".is-missing").forEach((n) => n.classList.remove("is-missing"));
+    $("numbersError").textContent = "";
+
+    fileInput.value = "";
+    preview.hidden = true;
+    dropLabel.hidden = false;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    setStatus("", null);
+
+    $("draftText").textContent = "Your answers from last time are filled in.";
+    updateProgress();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    inputs.screenH.focus({ preventScroll: true });
+  }
+
+  $("startOver").addEventListener("click", startOver);
+
+  // text changes after the first edit: it's no longer "from last time"
+  if (!restoredDraft) $("draftText").textContent = "Want to clear everything?";
+  form.addEventListener("input", () => {
+    $("draftText").textContent = "Want to clear everything?";
+  }, { once: true });
+
   // ---------- 4. submit ----------
 
   function buildInput() {
@@ -387,6 +429,9 @@
       // backend not running yet: the report page scores it in the browser instead
       try { sessionStorage.removeItem(RESULT_KEY); } catch { /* ignore */ }
     }
+
+    // the report is ready, so the next "New check" starts empty
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
 
     window.location.href = "report.html";
   });
