@@ -91,7 +91,7 @@ export function createStagePhone(stage, screens) {
 
   const glow = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({ map: radialTexture("95, 179, 168"), transparent: true, depthWrite: false })
+    new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })
   );
   glow.renderOrder = -2;
   scene.add(glow);
@@ -112,16 +112,20 @@ export function createStagePhone(stage, screens) {
   rays.visible = HOLY_LIGHT;
   scene.add(rays);
 
-  // dark mode: warm sunlight; light mode: soft teal rays (warm light
-  // doesn't show on a cream page). Switches with the theme toggle.
+  // dark mode: warm sunlight; light mode: a stronger orange sunrise
+  // (pale light doesn't show on a cream page). Switches with the toggle.
   const RAYS = {
     dark: raysTexture("255, 236, 190", "240, 205, 140", 1),
-    light: raysTexture("15, 118, 110", "15, 118, 110", 0.32),
+    light: raysTexture("255, 160, 80", "255, 186, 110", 1.25),
   };
   const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
+  const GLOW = { dark: radialTexture("95, 179, 168"), light: radialTexture("255, 170, 100") };
   function matchTheme() {
-    rays.material.map = isDark() ? RAYS.dark : RAYS.light;
+    const mode = isDark() ? "dark" : "light";
+    rays.material.map = RAYS[mode];
+    glow.material.map = GLOW[mode];
     rays.material.needsUpdate = true;
+    glow.material.needsUpdate = true;
   }
   matchTheme();
   new MutationObserver(matchTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });

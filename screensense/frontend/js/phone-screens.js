@@ -291,10 +291,10 @@ function feedScreen() {
     // the feed, with motion blur while it moves fast
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 120, W, H - 230);
+    ctx.rect(0, 96, W, H - 206);
     ctx.clip();
     ctx.filter = `blur(${Math.min(3, pxPerSec / 180).toFixed(1)}px)`;
-    const feedTop = 120 + 190 - scrollPos; // stories first, then posts
+    const feedTop = 96 + 190 - scrollPos; // stories first, then posts
     stories(ctx, W, feedTop - 190);
     const first = Math.max(0, Math.floor((scrollPos - 190) / POST_H));
     for (let i = first; i < first + 3; i++) {
@@ -303,14 +303,13 @@ function feedScreen() {
     ctx.filter = "none";
     ctx.restore();
 
-    // app top bar
+    // app top bar (full screen: no time or battery, like the real app)
     ctx.fillStyle = "#0b0e11";
-    ctx.fillRect(0, 0, W, 120);
-    statusBar(ctx, W);
-    text(ctx, "Feed", 36, 108, `700 38px ${DISPLAY}`, C.text);
-    heart(ctx, W - 120, 92, 15, C.text, false);
+    ctx.fillRect(0, 0, W, 96);
+    text(ctx, "Feed", 36, 70, `700 40px ${DISPLAY}`, C.text);
+    heart(ctx, W - 120, 54, 15, C.text, false);
     ctx.strokeStyle = C.text; ctx.lineWidth = 4;
-    roundRect(ctx, W - 72, 74, 38, 34, 10); ctx.stroke();
+    roundRect(ctx, W - 72, 36, 38, 34, 10); ctx.stroke();
 
     // bottom tab bar
     ctx.fillStyle = "#0b0e11";
@@ -331,7 +330,7 @@ function feedScreen() {
     if (show > 0) {
       ctx.fillStyle = `rgba(0, 0, 0, ${0.5 * show})`;
       ctx.fillRect(0, 0, W, H);
-      alertCard(ctx, W, -240 + 330 * show, "30 min on Instagram", "That's 1h 12m today. Close it", "and take a 5-minute break?");
+      alertCard(ctx, W, -240 + 270 * show, "30 min on Instagram", "That's 1h 12m today. Close it", "and take a 5-minute break?");
     }
   });
 }
