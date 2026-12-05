@@ -78,6 +78,7 @@ html { color-scheme: light; }
 .theme-toggle {
   position: relative;
   flex: none;
+  margin-left: 8px;
   box-sizing: border-box;
   width: 60px;
   height: 32px;
@@ -493,8 +494,35 @@ a { color: var(--teal); }
   .main-nav .nav-cta-mobile { display: none; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { transition: none !important; animation: none !important; }
-  .reveal { opacity: 1; transform: none; }
+/* "reduce motion": set by the device setting or the motion switch
+   in the header (data-motion="reduced" on <html>) */
+html[data-motion="reduced"] { scroll-behavior: auto; }
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after { transition: none !important; animation: none !important; }
+html[data-motion="reduced"] .reveal { opacity: 1; transform: none; }
+
+/* ---------- reduce motion switch ---------- */
+
+.motion-toggle {
+  flex: none;
+  width: 34px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--soft);
+  color: var(--teal);
+  cursor: pointer;
+}
+.motion-toggle svg { width: 18px; height: 18px; }
+.motion-toggle .icon-motion-off { display: none; }
+html[data-motion="reduced"] .motion-toggle { color: var(--muted); }
+html[data-motion="reduced"] .motion-toggle .icon-motion-on { display: none; }
+html[data-motion="reduced"] .motion-toggle .icon-motion-off { display: block; }
+@media (max-width: 820px) {
+  .motion-toggle { margin-left: auto; }
+  .motion-toggle + .theme-toggle { margin-left: 8px; }
+  .nav-toggle { order: 10; margin-left: 8px; }   /* menu button last, on the right */
 }

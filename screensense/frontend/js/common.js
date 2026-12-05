@@ -25,6 +25,22 @@
     });
   }
 
+  // reduce motion switch: same idea, saved as "reduced" or "full"
+  const MOTION_KEY = "screensense-motion";
+  const motionButton = document.getElementById("motionToggle");
+  function showMotion(motion) {
+    root.setAttribute("data-motion", motion);
+    if (motionButton) motionButton.setAttribute("aria-checked", String(motion === "reduced"));
+  }
+  if (motionButton) {
+    showMotion(root.getAttribute("data-motion") || "full");
+    motionButton.addEventListener("click", () => {
+      const next = root.getAttribute("data-motion") === "reduced" ? "full" : "reduced";
+      showMotion(next);
+      try { localStorage.setItem(MOTION_KEY, next); } catch { /* storage off */ }
+    });
+  }
+
   // follow the device setting until the user picks one
   const deviceDark = window.matchMedia("(prefers-color-scheme: dark)");
   deviceDark.addEventListener("change", (e) => {

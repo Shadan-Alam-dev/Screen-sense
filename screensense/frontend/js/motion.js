@@ -11,7 +11,7 @@
 
 (function () {
   const gsap = window.gsap;
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = document.documentElement.getAttribute("data-motion") === "reduced";
   const enabled = Boolean(gsap) && !reduceMotion;
   const hasScroll = enabled && Boolean(window.ScrollTrigger);
 

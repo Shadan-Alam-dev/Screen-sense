@@ -24,7 +24,7 @@
   const statMonths = el("statMonths");
   const statYears = el("statYears");
 
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = document.documentElement.getAttribute("data-motion") === "reduced";
 
   // ---------- build the year once ----------
 
