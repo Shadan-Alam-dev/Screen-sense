@@ -10,8 +10,8 @@
 // 4. Phones: the phone sticks at the top of "How it works" and the steps
 //    light up as they scroll past (no timer).
 
-import { createStagePhone, createFlatPhones } from "./phone3d.js?v=11";
-import { makeScreens } from "./phone-screens.js?v=11";
+import { createStagePhone, createFlatPhones } from "./phone3d.js?v=12";
+import { makeScreens } from "./phone-screens.js?v=12";
 
 const STEP_SECONDS = 6;
 // "reduce motion" (device setting or the header switch), read live

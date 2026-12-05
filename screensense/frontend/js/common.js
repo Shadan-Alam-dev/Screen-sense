@@ -49,6 +49,13 @@
     if (!saved) showTheme(e.matches ? "dark" : "light");
   });
 
+  // once a report exists, the landing page nav offers "My report"
+  try {
+    if (localStorage.getItem("screensense-last-report")) {
+      document.querySelectorAll(".nav-report").forEach((a) => { a.hidden = false; });
+    }
+  } catch { /* storage off */ }
+
   // 1. mobile menu
   const toggle = document.getElementById("navToggle");
   const nav = document.getElementById("mainNav");

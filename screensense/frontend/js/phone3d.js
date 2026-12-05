@@ -63,7 +63,9 @@ export function placeAlongSlots() {
   const to = stops[Math.min(i + 1, stops.length - 1)];
   const raw = to.at > from.at ? clamp((y - from.at) / (to.at - from.at), 0, 1) : 0;
   const t = raw * raw * (3 - 2 * raw); // smooth start and stop
-  return { from, to, t };
+  // past the last slot (the footer): the phone scrolls away with it
+  const pastEnd = y > stops[stops.length - 1].at + 1;
+  return { from, to, t, pastEnd };
 }
 
 // phones and small tablets: sections are stacked, so the phone must not
@@ -269,14 +271,19 @@ export function createStagePhone(stage, screens) {
       const fit = (r) => Math.min((r.height * 0.92 / H) * VIEW_H / PHONE_H, (r.width * 0.9 / H) * VIEW_H / PHONE_W);
       const midX = (r) => r.left + r.width / 2;
       const midY = (r) => r.top + r.height / 2;
-      const scale = mix(fit(from.rect), fit(to.rect));
+      let scale = mix(fit(from.rect), fit(to.rect));
       // keep the whole phone on screen, below the header
       const header = document.querySelector(".site-header");
       const top = (header ? header.offsetHeight : 0) + 16;
       const halfPx = (scale * PHONE_H / VIEW_H) * H / 2;
       let y = mix(midY(from.rect), midY(to.rect));
       // (only on wide screens; on phones the slots sit between the text)
-      if (W > 900) y = clamp(y, top + halfPx, Math.max(top + halfPx, H - 16 - halfPx));
+      if (W > 900 && !place.pastEnd) y = clamp(y, top + halfPx, Math.max(top + halfPx, H - 16 - halfPx));
+      // footer coming in: the phone shrinks a little instead of going
+      // up under the header
+      if (W > 900 && place.pastEnd && y - halfPx < top) {
+        scale *= Math.max(0.6, (y - top) / halfPx);
+      }
       const target = {
         x: toWorldX(mix(midX(from.rect), midX(to.rect))),
         y: toWorldY(y),
