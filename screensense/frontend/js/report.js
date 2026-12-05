@@ -77,10 +77,9 @@
 
   const riskCard = document.querySelector(".risk");
   riskCard.classList.add(`is-${level.id}`);
-  $("riskLevel").textContent = level.name;
+  $("riskLevel").textContent = `${level.name}.`;
   const pct = p > 0.99 ? ">99%" : p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`;
-  const pctEl = el("span", "", pct);
-  $("riskConf").replaceChildren(pctEl, " chance of high risk · Low under 40%, High over 70%");
+  $("riskConf").textContent = "Low under 40% · Moderate 40–70% · High over 70%";
 
   const tag = $("sourceTag");
   if (fromModel) {
@@ -91,26 +90,35 @@
     tag.title = "The prediction server didn't answer, so this was worked out in your browser with the same scoring rules.";
   }
 
-  // gauge arcs: t = 0 (left) … 1 (right) on a half circle
-  const CX = 140, CY = 140, R = 110;
-  const pt = (t) => {
+  // ---------- the dial ----------
+  // A half ring from Low (left) to High (right). The coloured part
+  // fills up to your chance of high risk, and the white knob rides
+  // on its end. Two small ticks mark the 40% and 70% lines.
+  const dial = $("gaugeImg");
+  dial.setAttribute("aria-label", `Risk dial: ${level.name}, ${pct} chance of high risk`);
+
+  const CX = 150, CY = 160, R = 120;
+  [0.4, 0.7].forEach((t) => {
     const a = Math.PI * t;
-    return `${(CX - R * Math.cos(a)).toFixed(1)} ${(CY - R * Math.sin(a)).toFixed(1)}`;
-  };
-  const arc = (t0, t1) => `M${pt(t0)} A${R} ${R} 0 0 1 ${pt(t1)}`;
-  const GAP = 0.012;
-  $("segLow").setAttribute("d", arc(0, 0.4 - GAP));
-  $("segMid").setAttribute("d", arc(0.4 + GAP, 0.7 - GAP));
-  $("segHigh").setAttribute("d", arc(0.7 + GAP, 1));
-  ({ low: $("segLow"), moderate: $("segMid"), high: $("segHigh") })[level.id].classList.add("is-active");
-  $("gaugeImg").setAttribute("aria-label", `Risk gauge: ${level.name}, ${pct} chance of high risk`);
-  // needle + number: GSAP animation (motion.js) if loaded, else CSS
-  const angle = -90 + p * 180;
-  window.SSMotion && SSMotion.countUp(pctEl, Math.round(p * 100), pct);
-  if (!(window.SSMotion && SSMotion.needle($("needle"), angle))) {
-    requestAnimationFrame(() => {
-      setTimeout(() => { $("needle").style.transform = `rotate(${angle}deg)`; }, 150);
-    });
+    const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    tick.setAttribute("x1", (CX - (R + 16) * Math.cos(a)).toFixed(1));
+    tick.setAttribute("y1", (CY - (R + 16) * Math.sin(a)).toFixed(1));
+    tick.setAttribute("x2", (CX - (R + 26) * Math.cos(a)).toFixed(1));
+    tick.setAttribute("y2", (CY - (R + 26) * Math.sin(a)).toFixed(1));
+    $("dialTicks").appendChild(tick);
+  });
+
+  // CSS animates these two numbers (report.css .dial-fill / .dial-knob)
+  const fillTo = Math.max(0.02, Math.min(1, p));
+  requestAnimationFrame(() => setTimeout(() => {
+    $("dialFill").style.strokeDashoffset = String(100 - fillTo * 100);
+    $("dialKnob").style.transform = `rotate(${fillTo * 180}deg)`;
+  }, 120));
+
+  // the big number counts up with GSAP (motion.js), else shows straight away
+  const pctEl = $("dialPct");
+  if (!(window.SSMotion && SSMotion.countUp(pctEl, Math.round(fillTo * 100), pct))) {
+    pctEl.textContent = pct;
   }
 
   // ---------- biggest habit ----------
@@ -255,6 +263,8 @@
   try { saved = JSON.parse(localStorage.getItem(CHALLENGE_KEY)); } catch { /* ignore */ }
   if (!saved || saved.title !== challenge.title) saved = { title: challenge.title, doneDays: [] };
 
+  // the 7 days as a timeline: a circle per day, joined by a line that
+  // turns teal once a day is done
   const daysEl = $("planDays");
   const progress = $("planProgress");
   function showProgress() {
@@ -262,19 +272,39 @@
     progress.textContent = n === 0 ? "Tap a day when you've done it."
       : n === 7 ? "All 7 days done. Well done!" : `${n} of 7 days done. Keep going.`;
   }
+  const today = new Date().toDateString();
   for (let d = 1; d <= 7; d++) {
-    const day = el("button", "plan-day", String(d));
+    const date = new Date(created);
+    date.setDate(created.getDate() + d - 1);
+    const dateText = date.toDateString() === today ? "Today"
+      : date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+
+    const item = el("li", "plan-item");
+    const day = el("button", "plan-day");
     day.type = "button";
-    day.setAttribute("aria-label", `Day ${d}`);
     day.setAttribute("aria-pressed", String(saved.doneDays.includes(d)));
+    const dot = el("span", "plan-dot");
+    dot.innerHTML = `<span class="plan-num">${d}</span>` +
+      '<svg class="plan-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+    const body = el("span", "plan-body");
+    body.append(el("span", "plan-name", `Day ${d}`), el("span", "plan-date", dateText));
+    day.append(dot, body);
+
+    const mark = () => {
+      const done = saved.doneDays.includes(d);
+      day.setAttribute("aria-pressed", String(done));
+      item.classList.toggle("is-done", done);
+    };
     day.addEventListener("click", () => {
       const done = saved.doneDays.includes(d);
       saved.doneDays = done ? saved.doneDays.filter((x) => x !== d) : [...saved.doneDays, d];
-      day.setAttribute("aria-pressed", String(!done));
       try { localStorage.setItem(CHALLENGE_KEY, JSON.stringify(saved)); } catch { /* storage off */ }
+      mark();
       showProgress();
     });
-    daysEl.appendChild(day);
+    mark();
+    item.appendChild(day);
+    daysEl.appendChild(item);
   }
   showProgress();
 
