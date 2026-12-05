@@ -1,11 +1,13 @@
 // coach.js: the two AI parts of the report page
 //
-//   1. "Why this result"  → POST /api/explain asks the ML model how much
-//      each small habit change would lower the chance of High risk
-//   2. "Ask ScreenSense"  → POST /api/coach sends a question, the user's
-//      14 inputs and result to the Gemini-powered coach on the server
+//   1. "What would change it" → POST /api/explain asks the ML model how
+//      much each small habit change would lower the chance of High risk
+//   2. "Your AI coach" → POST /api/coach (Gemini on the server). The coach
+//      speaks first: it writes a short summary of your result as soon as
+//      the page opens, typed out word by word. Then you can tap a
+//      question or ask your own.
 //
-// Each card stays hidden if its part of the backend isn't available,
+// Each section stays hidden if its part of the backend isn't available,
 // so the report still works on its own.
 
 (function () {
@@ -27,16 +29,10 @@
   if (!input || !input.features) return;
   const features = input.features;
 
-  const row = $("aiRow");
   const whatifCard = $("whatifCard");
   const coachCard = $("coachCard");
-
-  // one card visible → let it use the full width
-  function layout() {
-    const shown = [whatifCard, coachCard].filter((c) => !c.hidden).length;
-    row.hidden = shown === 0;
-    row.classList.toggle("ai-row-single", shown === 1);
-  }
+  const layout = () => {}; // each section stands on its own now
+  const reduceMotion = () => document.documentElement.getAttribute("data-motion") === "reduced";
 
   async function postJSON(url, body, timeoutMs) {
     const ctrl = new AbortController();
@@ -144,7 +140,7 @@
     if (reply && reply.ok && reply.data.answer) {
       const answer = answerNode(reply.data.answer);
       log.appendChild(answer);
-      window.SSMotion && SSMotion.reply(answer);
+      typeOut(answer);
     } else {
       const msg = (reply && reply.data && reply.data.error) || "The coach could not answer right now. Try again.";
       log.appendChild(el("div", "coach-msg coach-msg-error", msg));
@@ -152,6 +148,47 @@
     askBtn.disabled = false;
     log.scrollTop = log.scrollHeight;
     field.focus();
+  }
+
+  // type an answer out word by word (instantly with "reduce motion")
+  function typeOut(box) {
+    const parts = [...box.querySelectorAll("p, li")];
+    if (reduceMotion()) return;
+    const texts = parts.map((n) => n.textContent);
+    parts.forEach((n) => { n.textContent = ""; });
+    let part = 0, word = 0;
+    const words = texts.map((t) => t.split(" "));
+    const timer = setInterval(() => {
+      if (part >= parts.length) { clearInterval(timer); return; }
+      parts[part].textContent = words[part].slice(0, ++word).join(" ");
+      if (word >= words[part].length) { part++; word = 0; }
+    }, 45);
+  }
+
+  // the coach speaks first: a short summary, saved for this report
+  const SUMMARY_QUESTION = "In 2 or 3 short sentences, explain my result in plain words. " +
+    "Then give the one change I should start with this week, as a single line starting with \"- \".";
+  async function summarize() {
+    const key = "screensense-ai-summary";
+    const stamp = JSON.stringify(features);
+    let cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem(key)); } catch { /* ignore */ }
+
+    let text = cached && cached.stamp === stamp ? cached.text : null;
+    if (!text) {
+      const thinking = el("div", "coach-msg coach-msg-ai coach-thinking", "Reading your result…");
+      log.appendChild(thinking);
+      let reply = null;
+      try { reply = await postJSON("/api/coach", { question: SUMMARY_QUESTION, features }, 25000); } catch { /* ignore */ }
+      thinking.remove();
+      if (!(reply && reply.ok && reply.data.answer)) return; // chips still work
+      text = reply.data.answer;
+      try { sessionStorage.setItem(key, JSON.stringify({ stamp, text })); } catch { /* ignore */ }
+    }
+    const box = answerNode(text);
+    box.classList.add("coach-summary");
+    log.appendChild(box);
+    typeOut(box);
   }
 
   form.addEventListener("submit", (e) => {
@@ -169,7 +206,7 @@
       if (!data.ready) return;
     } catch { return; }
     coachCard.hidden = false;
-    layout();
+    summarize();
   }
 
   showWhatIf();

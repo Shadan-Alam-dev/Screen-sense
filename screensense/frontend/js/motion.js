@@ -102,10 +102,7 @@
   // ---------- 3. report intro ----------
 
   if (document.querySelector("main.report")) {
-    gsap.from(".report-head > *", { autoAlpha: 0, y: 20, duration: 0.8, ease: "power3.out", stagger: 0.1 });
-    const firstRow = document.querySelector(".report .row-2");
-    if (firstRow) gsap.from(firstRow.querySelectorAll(".card"), {
-      autoAlpha: 0, y: 32, duration: 0.9, ease: "power3.out", stagger: 0.12, delay: 0.15,
-    });
+    const result = document.querySelector(".r-result");
+    if (result) gsap.from(result, { autoAlpha: 0, y: 24, duration: 0.8, ease: "power3.out" });
   }
 })();

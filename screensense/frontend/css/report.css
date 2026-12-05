@@ -447,3 +447,137 @@
   .inputs:not([open]) .inputs-grid { display: grid; }
   .spot.s-affected::after { display: none; }
 }
+
+/* =========================================================
+   Report flow: one idea at a time, top to bottom
+   1. result  2. what would change it  3. AI coach  4. 7-day plan
+   ========================================================= */
+
+.report-flow {
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 72px;
+}
+
+/* ---------- 1. result: one dark panel ---------- */
+
+.r-result {
+  border-radius: 28px;
+  padding: 28px 36px 40px;
+  background: var(--night);
+  color: #F6F5F1;
+  box-shadow: 0 40px 80px -48px rgba(15, 118, 110, 0.55);
+}
+.r-result-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.r-result .report-date { color: var(--night-muted); }
+.r-result .btn-ghost {
+  background: rgba(255, 255, 255, 0.06);
+  color: #F6F5F1;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.r-result .btn-ghost:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); }
+
+.r-result-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 40px;
+  align-items: center;
+}
+.r-result .gauge { max-width: 380px; }
+.r-result-text { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.r-result .risk-level { font-size: clamp(40px, 5vw, 56px); margin: 6px 0 0; }
+.r-result .risk-conf { margin: 0; font-size: 15px; }
+.r-result .report-lead { margin: 4px 0 0; color: #D9DCD6; font-size: 17px; }
+.habit-line { margin: 0; font-size: 15px; color: var(--night-muted); }
+.habit-line b { color: #F6F5F1; font-weight: 600; }
+
+.affects { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.affect {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #F6F5F1;
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+.affect.s-affected svg { color: var(--coral); }
+.affect.s-mild svg { color: var(--amber); }
+.affect:hover, .affect[aria-pressed="true"] { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.32); }
+.affect-note { margin: 2px 0 0; font-size: 14px; line-height: 1.55; color: var(--night-muted); max-width: 440px; }
+
+/* ---------- sections 2–4 ---------- */
+
+.r-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+.r-step { color: var(--teal); font-weight: 600; font-size: 15px; }
+.r-title { margin: 0; font-size: clamp(26px, 3vw, 34px); line-height: 1.15; }
+.r-lead { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink-2); max-width: 640px; }
+.r-lead b { color: var(--ink); }
+
+/* 2. what-if: plain list on the page, no card */
+.whatif .whatif-list { gap: 18px; }
+.whatif .whatif-all { margin-top: 18px; }
+
+/* 3. AI coach */
+.coach .coach-log { max-height: none; overflow: visible; margin-bottom: 18px; }
+.coach .coach-msg { max-width: 100%; }
+.coach-summary {
+  font-size: 18px !important;
+  line-height: 1.65 !important;
+  padding: 22px 24px !important;
+  border: 1px solid var(--line);
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-radius: 20px !important;
+}
+.coach .coach-chips { margin-bottom: 14px; }
+.coach .coach-form { max-width: 560px; }
+
+/* 4. plan: tappable days */
+.plan-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; max-width: 560px; }
+.plan-day {
+  aspect-ratio: 1;
+  border-radius: 16px;
+  border: 1.5px solid var(--line-2);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s, transform .2s;
+}
+.plan-day:hover { border-color: var(--teal); transform: translateY(-2px); }
+.plan-day[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: #fff; }
+.plan-progress { margin: 12px 0 0; font-size: 15px; color: var(--muted); }
+.plan-sub { margin: 36px 0 14px; font-size: 18px; }
+
+/* answers + again */
+.r-answers {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.r-answers summary { cursor: pointer; font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.r-answers .inputs-grid { margin-top: 18px; }
+.report-flow .disclaimer { margin: -48px 0 0; }
+.r-again { display: flex; justify-content: center; margin-top: -24px; }
+
+@media (max-width: 760px) {
+  .report-flow { gap: 56px; }
+  .r-result { padding: 22px 20px 30px; border-radius: 22px; }
+  .r-result-body { grid-template-columns: 1fr; gap: 20px; }
+  .plan-day { border-radius: 12px; font-size: 16px; }
+}

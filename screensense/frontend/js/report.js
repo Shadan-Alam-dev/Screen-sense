@@ -129,7 +129,7 @@
   const habitId = topHabit ? (topHabit.id === "avg" ? "screen" : topHabit.id) : null;
   $("habitName").textContent = habitId ? HABIT_TEXT[habitId]() : "Nothing stands out. Nice.";
 
-  // ---------- life clock ----------
+  // ---------- life clock numbers (used by the story card) ----------
 
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const MONTH_LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -138,32 +138,6 @@
   const yearsTo60 = 60 - (AGE_MID[f["Age Group"]] ?? 22);
   const yearsLost = (days / 365) * yearsTo60;
 
-  const title = $("clockTitle");
-  title.append("At ", el("strong", "", fmtTime(screenMinutes)), " a day, your phone takes ",
-    el("span", "hl", `${days} days`), " of every year.");
-
-  const yearEl = $("year");
-  let dayIndex = 0;
-  MONTHS.forEach((name, m) => {
-    const row = el("div", "month");
-    const dotsRow = el("div", "month-days");
-    for (let d = 0; d < MONTH_LENGTHS[m]; d++) {
-      const dot = el("span", "dot");
-      if (dayIndex < days) dot.classList.add("is-on");
-      dotsRow.appendChild(dot);
-      dayIndex++;
-    }
-    if (dayIndex - MONTH_LENGTHS[m] < days) row.classList.add("has-on");
-    row.append(el("span", "month-name", name), dotsRow);
-    yearEl.appendChild(row);
-  });
-  yearEl.setAttribute("aria-label", `A year as dots; ${days} of 365 days are filled for time on the phone`);
-
-  $("statDays").textContent = `${days} days`;
-  $("statYearsLabel").textContent = yearsTo60 > 0 ? "From now to age 60" : "Over 10 years";
-  $("statYears").textContent = `${oneDecimal(yearsTo60 > 0 ? yearsLost : (days / 365) * 10)} years`;
-  $("statBack").textContent = "+15 days";
-  $("statBack").classList.add("good");
 
   // ---------- body map ----------
 
@@ -219,67 +193,32 @@
   const STATUS_TEXT = { affected: "Affected", mild: "Watch", okay: "Okay" };
 
   const affected = AREAS.filter((a) => a.status === "affected");
-  const bodyTitle = $("bodyTitle");
-  if (affected.length === 0) bodyTitle.textContent = "Your body looks okay for now";
-  else if (affected.length === 1) bodyTitle.textContent = `${affected[0].name} is taking the hit`;
-  else if (affected.length === 2) bodyTitle.textContent = `${affected[0].name} and ${affected[1].name.toLowerCase()} are taking the hit`;
-  else bodyTitle.textContent = `${affected.length} areas are taking the hit`;
 
-  const areasEl = $("areas");
-  const spotsEl = $("hotspots");
-  const tabs = {};
-  const spots = {};
-
-  function select(id) {
-    AREAS.forEach((a) => {
-      const on = a.id === id;
-      tabs[a.id].setAttribute("aria-selected", String(on));
-      tabs[a.id].tabIndex = on ? 0 : -1;
-      spots[a.id].classList.toggle("is-selected", on);
-    });
-    const a = AREAS.find((x) => x.id === id);
-    $("detailName").textContent = `${a.name} · ${STATUS_TEXT[a.status]}`;
-    $("detailText").textContent = a.text;
+  // one small tag per area that needs attention; tap one to read why
+  const affectsEl = $("affects");
+  const note = $("affectNote");
+  const worth = AREAS.filter((a) => a.status !== "okay");
+  function showArea(a, tag) {
+    affectsEl.querySelectorAll(".affect").forEach((t) => t.setAttribute("aria-pressed", String(t === tag)));
+    note.textContent = a.text;
   }
-
-  AREAS.forEach((a, i) => {
-    const tab = el("button", "area");
-    tab.type = "button";
-    tab.setAttribute("role", "tab");
-    tab.id = `tab-${a.id}`;
-    tab.setAttribute("aria-controls", "areaDetail");
-    const text = el("span", "area-text");
-    text.append(el("span", "area-name", a.name), el("span", "area-status", STATUS_TEXT[a.status]));
-    tab.append(el("span", `area-dot s-${a.status}`), text);
-    tab.addEventListener("click", () => select(a.id));
-    tab.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-      const next = AREAS[(i + (e.key === "ArrowRight" ? 1 : AREAS.length - 1)) % AREAS.length];
-      select(next.id);
-      tabs[next.id].focus();
-    });
-    areasEl.appendChild(tab);
-    tabs[a.id] = tab;
-
-    const spot = el("button", `spot s-${a.status}`);
-    spot.type = "button";
-    spot.style.left = `${a.x}%`;
-    spot.style.top = `${a.y}%`;
-    spot.setAttribute("aria-label", `${a.name}: ${STATUS_TEXT[a.status]}`);
-    spot.tabIndex = -1;
-    spot.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[a.id]}</svg>`;
-    spot.addEventListener("click", () => select(a.id));
-    spotsEl.appendChild(spot);
-    spots[a.id] = spot;
+  worth.forEach((a) => {
+    const tag = el("button", `affect s-${a.status}`);
+    tag.type = "button";
+    tag.setAttribute("aria-pressed", "false");
+    tag.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[a.id]}</svg>`;
+    tag.append(`${a.name} · ${STATUS_TEXT[a.status]}`);
+    tag.addEventListener("click", () => showArea(a, tag));
+    affectsEl.appendChild(tag);
   });
-  $("areaDetail").setAttribute("aria-labelledby", "detailName");
-  select((affected[0] || AREAS.find((a) => a.status === "mild") || AREAS[0]).id);
+  if (worth.length) showArea(worth[0], affectsEl.firstChild);
+  else note.textContent = "No sleep, eye, stress, headache or heart problems reported.";
 
   // ---------- challenge ----------
 
   const CHALLENGES = {
     screen: {
-      title: `Under ${fmtTime(Math.max(60, Math.round((screenMinutes - 60) / 30) * 30))} of screen time a day, for 7 days.`, // same as goalMin below
+      title: `Under ${fmtTime(Math.max(60, Math.round((screenMinutes - 60) / 30) * 30))} of screen time a day, for 7 days.`,
       why: `Your biggest habit is ${fmtTime(screenMinutes)} a day. One hour less is a big, doable first step.`,
     },
     hooked: {
@@ -308,20 +247,36 @@
     },
   };
   const challenge = CHALLENGES[habitId || "none"];
-  // daily screen-time goal used by the Today page (battery + chart line)
-  const goalMin = Math.max(60, Math.round((screenMinutes - 60) / 30) * 30);
   $("challengeTitle").textContent = challenge.title;
   $("challengeWhy").textContent = challenge.why;
 
-  $("startChallenge").addEventListener("click", () => {
-    const now = new Date();
-    const local = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    try {
-      localStorage.setItem(CHALLENGE_KEY, JSON.stringify({
-        id: habitId || "none", title: challenge.title, startedOn: local, goalMin, doneDays: [], skippedDays: [],
-      }));
-    } catch { /* storage off */ }
-  });
+  // tap a day when it's done; remembered in this browser for this plan
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(CHALLENGE_KEY)); } catch { /* ignore */ }
+  if (!saved || saved.title !== challenge.title) saved = { title: challenge.title, doneDays: [] };
+
+  const daysEl = $("planDays");
+  const progress = $("planProgress");
+  function showProgress() {
+    const n = saved.doneDays.length;
+    progress.textContent = n === 0 ? "Tap a day when you've done it."
+      : n === 7 ? "All 7 days done. Well done!" : `${n} of 7 days done. Keep going.`;
+  }
+  for (let d = 1; d <= 7; d++) {
+    const day = el("button", "plan-day", String(d));
+    day.type = "button";
+    day.setAttribute("aria-label", `Day ${d}`);
+    day.setAttribute("aria-pressed", String(saved.doneDays.includes(d)));
+    day.addEventListener("click", () => {
+      const done = saved.doneDays.includes(d);
+      saved.doneDays = done ? saved.doneDays.filter((x) => x !== d) : [...saved.doneDays, d];
+      day.setAttribute("aria-pressed", String(!done));
+      try { localStorage.setItem(CHALLENGE_KEY, JSON.stringify(saved)); } catch { /* storage off */ }
+      showProgress();
+    });
+    daysEl.appendChild(day);
+  }
+  showProgress();
 
   // ---------- three small fixes ----------
 
@@ -338,7 +293,6 @@
     head: ["Lower brightness and take short breaks", "Look away from the screen every 20 minutes."],
     eyes: ["Use the 20-20-20 rule", "Every 20 minutes, look 20 feet away for 20 seconds."],
     prod: ["Do Not Disturb for your most important task", "Protect one hour each day from the phone."],
-    alerts: ["Tick your time-wasting apps in App alerts", "Get a nudge every 15 min, 30 min or 1 hour while one is open."],
   };
 
   const order = [];
@@ -349,7 +303,7 @@
     if (id === habitId || order.includes(id) || !FIXES[id]) return;
     order.push(id);
   });
-  ["alerts", "eyes", "prod"].forEach((id) => { if (!order.includes(id)) order.push(id); });
+  ["eyes", "sleep", "prod"].forEach((id) => { if (!order.includes(id)) order.push(id); });
 
   const list = $("fixList");
   order.slice(0, 3).forEach((id, i) => {
