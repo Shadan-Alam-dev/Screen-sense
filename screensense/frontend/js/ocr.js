@@ -89,19 +89,72 @@
     let screenMin = screen ? screen.minutes : null;
     if (screenMin === null && avgMin !== null) screenMin = avgMin;
 
-    const unlocks = firstNumber(lower, [
-      /(\d{1,4})[ \t]*(?:unlocks?|unlocked|pickups?)\b/,
+    let unlocks = null;
+    let notifs = null;
+
+    // Android Digital Wellbeing puts both numbers on one line and both
+    // labels on the next: "52  284 / Unlocks  Notifications"
+    const pair = lower.match(/(\d{1,4})\s+(\d{1,4})\s+(?:unlocks?|pickups?)\s+notifications?/);
+    if (pair) {
+      unlocks = Number(pair[1]);
+      notifs = Number(pair[2]);
+    }
+
+    // otherwise: the number just before the word, then just after it
+    if (unlocks === null) unlocks = firstNumber(lower, [
+      /(\d{1,4})\s*(?:unlocks?|unlocked|pickups?)\b/,
       /(?:unlocks?|pickups?)[^\d]{0,25}(\d{1,4})/,
     ]);
-
-    const notifs = firstNumber(lower, [
-      /(\d{1,4})[ \t]*notifications?\b/,
+    if (notifs === null) notifs = firstNumber(lower, [
+      /(\d{1,4})\s*notifications?\b/,
       /notifications?[^\d]{0,25}(\d{1,4})/,
     ]);
 
     const result = { screenMin, avgMin, unlocks, notifs };
     result.found = Object.values(result).filter((v) => v !== null).length;
     return result;
+  }
+
+  // ---------- image → clean black-and-white picture ----------
+  // Screenshots have big, thin, light-grey numbers (like "52" unlocks)
+  // that the reader skips. Turning the picture into strong black text
+  // on white makes them readable.
+
+  async function cleanImage(file) {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / img.width);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const pic = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const px = pic.data;
+
+    // 1. grey value of every pixel, plus the darkest and lightest
+    const grey = new Uint8Array(px.length / 4);
+    let darkest = 255, lightest = 0, total = 0;
+    for (let i = 0; i < grey.length; i++) {
+      const g = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+      grey[i] = g;
+      darkest = Math.min(darkest, g);
+      lightest = Math.max(lightest, g);
+      total += g;
+    }
+    // 2. dark-mode screenshot (white text on black)? flip it
+    const darkMode = total / grey.length < 128;
+    const range = Math.max(1, lightest - darkest);
+
+    // 3. stretch to full contrast, then pure black or pure white
+    for (let i = 0; i < grey.length; i++) {
+      let g = ((grey[i] - darkest) / range) * 255;
+      if (darkMode) g = 255 - g;
+      const v = g < 180 ? 0 : 255;
+      px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v;
+    }
+    ctx.putImageData(pic, 0, 0);
+    return canvas;
   }
 
   // ---------- image → text → numbers ----------
@@ -116,7 +169,11 @@
       },
     });
     try {
-      const { data } = await worker.recognize(file);
+      // "sparse text" mode: find every bit of text, even big numbers
+      // that sit on their own, instead of reading it like a page
+      await worker.setParameters({ tessedit_pageseg_mode: "11" });
+      const picture = await cleanImage(file).catch(() => file);
+      const { data } = await worker.recognize(picture);
       return parse(data.text);
     } finally {
       await worker.terminate();
