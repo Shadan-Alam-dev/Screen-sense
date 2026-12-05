@@ -30,9 +30,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 
-  <link rel="stylesheet" href="css/base.css?v=13">
-  <link rel="stylesheet" href="css/report.css?v=13">
-  <link rel="stylesheet" href="css/coach.css?v=13">
+  <link rel="stylesheet" href="css/base.css?v=14">
+  <link rel="stylesheet" href="css/report.css?v=14">
+  <link rel="stylesheet" href="css/coach.css?v=14">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -84,144 +84,114 @@
       </section>
     </div>
 
-    <!-- The report reads top to bottom, one idea per screen, like the
-         landing page:
-         1. your result (the glowing dial)   2. what would change it (ML)
-         3. your AI coach (Gemini)            4. your 7-day plan -->
-    <div id="report" class="report-story" hidden>
+    <!-- The report is one screen, three steps:
+         1. the alert strip: your risk and the habits behind it (ML model)
+         2. "Try a fix": sliders, the ML model re-scores you live (js/fix.js)
+         3. the AI coach: explains your result and writes your 7-day
+            plan from the fix you picked (js/coach.js, Gemini) -->
+    <div id="report" class="report-app container" hidden>
 
-      <!-- ===== 1. Your result ===== -->
-      <section class="r-hero risk" aria-labelledby="riskLevel">
-        <div class="container r-hero-grid">
-          <div class="r-hero-copy">
-            <p class="r-meta">
-              <span class="report-date" id="reportDate">Report</span>
-              <span class="source-tag" id="sourceTag">ML model</span>
-            </p>
-            <h1 class="r-hero-title">Your result is<span class="r-hero-level" id="riskLevel">…</span></h1>
-            <p class="report-lead" id="reportLead"></p>
-            <p class="habit-line">Biggest habit: <b id="habitName"></b></p>
-            <div class="affects" id="affects" aria-label="Areas affected"></div>
-            <p class="affect-note" id="affectNote"></p>
-            <div class="report-actions">
-              <button type="button" class="btn btn-ghost btn-sm" id="pdfBtn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
-                Save as PDF
-              </button>
-              <button type="button" class="btn btn-ghost btn-sm" id="shareBtn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
-                Share
-              </button>
-            </div>
-          </div>
-
-          <!-- the dial: a ring of light that fills up to your chance of
-               high risk, glowing in the risk colour (js/report.js) -->
-          <div class="dial" role="img" id="gaugeImg" aria-label="">
-            <div class="dial-face">
-              <div class="dial-rays" aria-hidden="true"></div>
-              <svg class="dial-svg" viewBox="0 0 300 180" aria-hidden="true">
-                <defs>
-                  <linearGradient id="dialColours" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0" stop-color="#2BB3A3"/>
-                    <stop offset="0.5" stop-color="#E8B04B"/>
-                    <stop offset="1" stop-color="#EE6F4A"/>
-                  </linearGradient>
-                </defs>
-                <path class="dial-track" d="M30 160 A120 120 0 0 1 270 160"/>
-                <path class="dial-fill" id="dialFill" d="M30 160 A120 120 0 0 1 270 160" pathLength="100"/>
-                <g class="dial-ticks" id="dialTicks"></g>
-                <g class="dial-knob" id="dialKnob"><circle cx="30" cy="160" r="13"/></g>
-              </svg>
-              <div class="dial-centre">
-                <span class="dial-pct" id="dialPct">0%</span>
-                <span class="dial-label">chance of high risk</span>
-              </div>
-            </div>
-            <div class="dial-scale" aria-hidden="true"><span>Low</span><span>High</span></div>
-            <p class="risk-conf" id="riskConf"></p>
-          </div>
+      <!-- ===== 1. alert strip ===== -->
+      <section class="alert risk" aria-labelledby="riskLevel">
+        <div class="alert-icon" aria-hidden="true">
+          <svg class="icon-warn" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+          <svg class="icon-ok" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
         </div>
-      </section>
-
-      <!-- ===== 2. What would change it (js/coach.js, ML model) ===== -->
-      <section class="r-section whatif" id="whatifCard" aria-labelledby="whatifTitle" hidden>
-        <div class="container r-grid">
-          <div class="r-head reveal">
-            <span class="r-step">What would change it</span>
-            <h2 class="r-title" id="whatifTitle">Small changes,<br>a lower risk.</h2>
-            <p class="r-lead">We asked the model again with one habit changed each time.
-              Today: <b id="whatifNow"></b></p>
-          </div>
-          <div class="r-side reveal">
-            <ul class="whatif-list" id="whatifList"></ul>
-            <p class="whatif-all" id="whatifAll"></p>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===== 3. Your AI coach (js/coach.js, Gemini) ===== -->
-      <section class="r-section coach" id="coachCard" aria-labelledby="coachTitle" hidden>
-        <div class="container r-narrow">
-          <div class="r-head reveal">
-            <span class="r-step">Your AI coach</span>
-            <h2 class="r-title" id="coachTitle">What this means for you.</h2>
-          </div>
-          <div class="coach-log" id="coachLog" aria-live="polite"></div>
-          <div class="coach-chips" id="coachChips">
-            <button type="button" class="coach-chip">How can I sleep better?</button>
-            <button type="button" class="coach-chip">Why is my risk this level?</button>
-            <button type="button" class="coach-chip">Give me one tip for today</button>
-          </div>
-          <form class="coach-form" id="coachForm">
-            <label class="sr-only" for="coachInput">Ask your own question</label>
-            <input id="coachInput" type="text" maxlength="300" autocomplete="off"
-                   placeholder="Ask your own question">
-            <button class="btn btn-primary btn-sm" id="coachAsk" type="submit">Ask</button>
-          </form>
-          <p class="coach-note">Powered by Gemini. AI answers can be wrong and are not medical advice.</p>
-        </div>
-      </section>
-
-      <!-- ===== 4. Your 7-day plan: days as a timeline, copy on the right ===== -->
-      <section class="r-section plan" aria-labelledby="challengeTitle">
-        <div class="container r-grid r-grid-flip">
-          <div class="r-side reveal">
-            <!-- tap a day when you've done it; saved in this browser -->
-            <ol class="plan-days" id="planDays" aria-label="Days done"></ol>
-          </div>
-          <div class="r-head reveal">
-            <span class="r-step">Your 7-day plan</span>
-            <h2 class="r-title" id="challengeTitle"></h2>
-            <p class="r-lead" id="challengeWhy"></p>
-            <p class="plan-progress" id="planProgress"></p>
-            <h3 class="plan-sub">Three things that help</h3>
-            <ol class="fix-list" id="fixList"></ol>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===== the end: check again ===== -->
-      <section class="r-end">
-        <div class="container r-narrow">
-          <div class="r-end-copy reveal">
-            <h2 class="r-title">Check again in a week.</h2>
-            <p class="r-lead">See if the small changes moved your risk.</p>
-            <a class="btn btn-primary btn-lg" href="check.html">
-              Take a new check
-              <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            </a>
-          </div>
-
-          <details class="r-answers">
-            <summary>See your answers <span class="inputs-sub">The 14 inputs the model saw</span></summary>
-            <div class="inputs-grid" id="inputsGrid"></div>
-          </details>
-          <p class="disclaimer" id="disclaimer">
-            ScreenSense gives guidance, not a medical diagnosis.
+        <div class="alert-main">
+          <h1 class="alert-title"><span id="riskLevel">…</span> <span class="alert-pct" id="riskPct"></span></h1>
+          <p class="alert-sub">
+            <span id="riskConf">chance of high risk</span>
+            <span class="source-tag" id="sourceTag">ML model</span>
+            <span class="report-date" id="reportDate"></span>
           </p>
+          <ul class="flags" id="flags" aria-label="Habits and symptoms behind this result"></ul>
+        </div>
+        <div class="alert-actions">
+          <button type="button" class="icon-btn" id="pdfBtn" aria-label="Save as PDF" title="Save as PDF">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="shareBtn" aria-label="Share" title="Share">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
+          </button>
         </div>
       </section>
+
+      <div class="workspace">
+
+        <!-- ===== 2. the AI coach (the centre of the page) ===== -->
+        <section class="ai-panel" id="coachCard" aria-labelledby="coachTitle">
+          <header class="ai-head">
+            <span class="ai-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
+            </span>
+            <div>
+              <h2 class="ai-title" id="coachTitle">ScreenSense AI</h2>
+              <p class="ai-status" id="coachStatus"><span class="ai-dot"></span>Reading your result</p>
+            </div>
+          </header>
+
+          <!-- data-lenis-prevent: this box scrolls on its own -->
+          <div class="ai-log" id="coachLog" aria-live="polite" data-lenis-prevent></div>
+
+          <div class="ai-input">
+            <div class="coach-chips" id="coachChips">
+              <button type="button" class="coach-chip">Why is my risk this level?</button>
+              <button type="button" class="coach-chip">How can I sleep better?</button>
+              <button type="button" class="coach-chip">One tip for today</button>
+            </div>
+            <form class="coach-form" id="coachForm">
+              <label class="sr-only" for="coachInput">Ask your own question</label>
+              <input id="coachInput" type="text" maxlength="300" autocomplete="off"
+                     placeholder="Ask anything about your result">
+              <button class="send-btn" id="coachAsk" type="submit" aria-label="Ask">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </form>
+            <p class="coach-note">Powered by Gemini. AI can be wrong and is not medical advice.</p>
+          </div>
+        </section>
+
+        <!-- ===== 3. try a fix: the ML model scores it live ===== -->
+        <section class="fix-panel" aria-labelledby="fixTitle">
+          <h2 class="fix-title" id="fixTitle">Try a fix</h2>
+          <p class="fix-lead">Change a habit. Our ML model re-scores you live.</p>
+
+          <div class="live" id="live" aria-live="polite">
+            <div class="live-nums">
+              <span class="live-now"><small>Today</small><b id="liveNow">–</b></span>
+              <svg class="live-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              <span class="live-after"><small>With your fix</small><b id="liveAfter">–</b></span>
+            </div>
+            <div class="meter" aria-hidden="true">
+              <span class="meter-zone z-low"></span><span class="meter-zone z-mid"></span><span class="meter-zone z-high"></span>
+              <span class="meter-mark mark-now" id="markNow"></span>
+              <span class="meter-mark mark-after" id="markAfter"></span>
+            </div>
+            <p class="live-level" id="liveLevel"></p>
+          </div>
+
+          <div class="sliders" id="sliders"><!-- js/fix.js --></div>
+
+          <div class="fix-actions">
+            <button type="button" class="link-btn" id="bestFix">Use the model's best fix</button>
+            <button type="button" class="link-btn" id="resetFix">Reset</button>
+          </div>
+          <button type="button" class="btn btn-primary plan-btn" id="planBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z"/></svg>
+            Build my 7-day plan with AI
+          </button>
+        </section>
+      </div>
+
+      <!-- ===== small print ===== -->
+      <div class="report-foot">
+        <details class="r-answers">
+          <summary>See your answers <span class="inputs-sub">The 14 inputs the model saw</span></summary>
+          <div class="inputs-grid" id="inputsGrid"></div>
+        </details>
+        <p class="disclaimer" id="disclaimer">ScreenSense gives guidance, not a medical diagnosis.</p>
+        <a class="btn btn-ghost btn-sm" href="check.html">Take a new check</a>
+      </div>
     </div>
   </main>
 
@@ -252,10 +222,11 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>
   <script src="vendor/lenis.min.js"></script>
-  <script src="js/common.js?v=13"></script>
-  <script src="js/motion.js?v=13"></script>
-  <script src="js/score.js?v=13"></script>
-  <script src="js/report.js?v=13"></script>
-  <script src="js/coach.js?v=13"></script>
+  <script src="js/common.js?v=14"></script>
+  <script src="js/motion.js?v=14"></script>
+  <script src="js/score.js?v=14"></script>
+  <script src="js/report.js?v=14"></script>
+  <script src="js/fix.js?v=14"></script>
+  <script src="js/coach.js?v=14"></script>
 </body>
 </html>

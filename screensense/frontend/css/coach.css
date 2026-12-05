@@ -1,76 +1,5 @@
-/* coach.css: "Why this result" and "Ask ScreenSense" on the report page */
-
-.ai-row-single { grid-template-columns: 1fr; }
-
-/* ---------- why this result ---------- */
-
-.whatif-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.whatif-title {
-  font-size: 24px;
-  line-height: 1.2;
-}
-.whatif-now {
-  text-align: right;
-  font-size: 13px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.whatif-now b {
-  display: block;
-  font-family: var(--font-display);
-  font-size: 28px;
-  color: var(--ink);
-}
-.whatif-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 16px;
-}
-.whatif-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 15px;
-  margin-bottom: 8px;
-}
-.whatif-change { font-weight: 500; }
-.whatif-nums {
-  color: var(--teal);
-  font-weight: 600;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.whatif-bar {
-  position: relative;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--soft);
-  overflow: hidden;
-}
-.whatif-before,
-.whatif-after {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 999px;
-}
-.whatif-before { background: #F6D3C6; }
-.whatif-after { background: var(--teal); }
-.whatif-all {
-  margin: 0;
-  padding: 14px 16px;
-  border-radius: var(--radius-sm);
-  background: var(--teal-soft);
-  color: var(--teal-ink);
-  font-weight: 500;
-}
-.whatif-note { margin: 0; font-size: 13px; color: var(--muted); }
+/* coach.css: chat messages, question chips and the question box
+   (the AI coach on the report page; layout is in report.css) */
 
 /* ---------- ask ScreenSense ---------- */
 
@@ -162,17 +91,5 @@
   white-space: nowrap;
 }
 
-@media print {
-  .coach { display: none !important; }
-  .ai-row { grid-template-columns: 1fr; }
-}
-
-.whatif-empty {
-  font-size: 15px;
-  color: var(--ink-2);
-  padding: 4px 0 8px;
-}
-
 /* dark mode */
 [data-theme="dark"] .coach-msg-error { background: #3A211A; color: #F5B7A3; }
-[data-theme="dark"] .whatif-before { background: #5A3428; }

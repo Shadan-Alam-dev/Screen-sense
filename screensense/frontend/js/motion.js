@@ -102,17 +102,10 @@
   // ---------- 3. report intro ----------
 
   if (document.querySelector("main.report")) {
-    // the result lines come in one after another, the dial fades up
-    gsap.from(".r-hero-copy > *", { autoAlpha: 0, y: 26, duration: 0.85, ease: "power3.out", stagger: 0.08 });
-    gsap.from(".dial", { autoAlpha: 0, scale: 0.92, duration: 1.1, ease: "power3.out", delay: 0.1 });
-    // sections 2 and 3 appear later (after the server answers), so
-    // re-measure the scroll triggers whenever the page height changes
-    if (hasScroll && "ResizeObserver" in window) {
-      let wait = null;
-      new ResizeObserver(() => {
-        clearTimeout(wait);
-        wait = setTimeout(() => ScrollTrigger.refresh(), 150);
-      }).observe(document.body);
-    }
+    // the alert strip drops in, then the two panels rise
+    gsap.from(".alert", { autoAlpha: 0, y: -14, duration: 0.7, ease: "power3.out" });
+    gsap.from(".ai-panel, .fix-panel", {
+      autoAlpha: 0, y: 28, duration: 0.9, ease: "power3.out", stagger: 0.12, delay: 0.15,
+    });
   }
 })();

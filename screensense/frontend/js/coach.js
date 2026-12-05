@@ -1,16 +1,19 @@
-// coach.js: the two AI parts of the report page
+// coach.js: the AI coach on the report page (Gemini, on the server)
 //
-//   1. "What would change it" → POST /api/explain asks the ML model how
-//      much each small habit change would lower the chance of High risk
-//   2. "Your AI coach" → POST /api/coach (Gemini on the server). The coach
-//      speaks first: it writes a short summary of your result as soon as
-//      the page opens, typed out word by word. Then you can tap a
-//      question or ask your own.
+//   1. The coach speaks first: a short summary of your result,
+//      typed out word by word (POST /api/coach).
+//   2. You can tap a question or ask your own (POST /api/coach).
+//   3. "Build my 7-day plan with AI": the fix you picked on the
+//      sliders (fix.js) goes to POST /api/plan, and the AI writes a
+//      plan for those exact changes. Tap a day when it's done.
 //
-// Each section stays hidden if its part of the backend isn't available,
-// so the report still works on its own.
+// If the AI is offline, the page says so and the plan comes from
+// simple rules instead, so the report still works.
 
 (function () {
+  const report = window.SSReport;
+  if (!report) return;
+
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -18,21 +21,24 @@
     if (text !== undefined) n.textContent = text;
     return n;
   };
-  const readJSON = (store, key) => {
-    try { return JSON.parse(store.getItem(key)); } catch { return null; }
-  };
   const pct = (p) => (p > 0.99 ? ">99%" : p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`);
-
-  // same source as report.js: this check, or the last saved report
-  let input = readJSON(sessionStorage, "screensense-input");
-  if (!input) input = (readJSON(localStorage, "screensense-last-report") || {}).input;
-  if (!input || !input.features) return;
-  const features = input.features;
-
-  const whatifCard = $("whatifCard");
-  const coachCard = $("coachCard");
-  const layout = () => {}; // each section stands on its own now
   const reduceMotion = () => document.documentElement.getAttribute("data-motion") === "reduced";
+
+  const features = report.features;
+  const stamp = JSON.stringify(features); // which report a saved answer belongs to
+
+  const log = $("coachLog");
+  const form = $("coachForm");
+  const field = $("coachInput");
+  const askBtn = $("coachAsk");
+  const planBtn = $("planBtn");
+  const status = $("coachStatus");
+  let online = false;
+
+  function setStatus(text, state) {
+    status.lastChild.textContent = text;
+    status.dataset.state = state; // "busy", "on" or "off" (colours the dot)
+  }
 
   async function postJSON(url, body, timeoutMs) {
     const ctrl = new AbortController();
@@ -46,169 +52,270 @@
       });
       const data = await res.json().catch(() => ({}));
       return { ok: res.ok, data };
+    } catch {
+      return { ok: false, data: {} };
     } finally {
       clearTimeout(timer);
     }
   }
 
-  // ---------- 1. why this result ----------
-
-  async function showWhatIf() {
-    let reply;
-    try {
-      reply = await postJSON("/api/explain", { features }, 8000);
-    } catch { return; }
-    if (!reply.ok || !reply.data.changes || !reply.data.changes.length) return;
-
-    const { probability_now: now, changes, all_together: together } = reply.data;
-    $("whatifNow").textContent = pct(now);
-
-    const list = $("whatifList");
-    list.textContent = "";
-    // keep only changes that lower the chance by at least 1 point
-    const helpful = changes.filter((c) => now - c.probability_after >= 0.01);
-    if (!helpful.length) {
-      list.appendChild(el("li", "whatif-empty",
-        "No single change lowers it much on its own. The habits work together."));
-    }
-    helpful.slice(0, 4).forEach((c) => {
-      const item = el("li", "whatif-item");
-      const head = el("div", "whatif-head");
-      head.append(el("span", "whatif-change", c.change),
-                  el("span", "whatif-nums", `${pct(now)} → ${pct(c.probability_after)}`));
-
-      // bar: light part = today, teal part = after the change
-      const bar = el("div", "whatif-bar");
-      const before = el("span", "whatif-before");
-      const after = el("span", "whatif-after");
-      before.style.width = `${Math.max(2, now * 100)}%`;
-      after.style.width = `${Math.max(2, c.probability_after * 100)}%`;
-      bar.append(before, after);
-
-      item.append(head, bar);
-      list.appendChild(item);
-    });
-
-    $("whatifAll").textContent = together < now - 0.05
-      ? `All of these together: ${pct(together)} chance of high risk.`
-      : "Your symptoms keep the risk high even with these changes. Talking to a doctor can help.";
-
-    whatifCard.hidden = false;
-    layout();
-    window.SSMotion && SSMotion.bars(list);
+  function scrollDown() {
+    log.scrollTo({ top: log.scrollHeight, behavior: reduceMotion() ? "auto" : "smooth" });
   }
 
-  // ---------- 2. ask ScreenSense ----------
-
-  const log = $("coachLog");
-  const form = $("coachForm");
-  const field = $("coachInput");
-  const askBtn = $("coachAsk");
+  // ---------- messages ----------
 
   // Gemini sometimes adds **bold** marks; show plain text, bullets as a list
   function answerNode(text) {
-    const box = el("div", "coach-msg coach-msg-ai");
+    const msg = el("div", "coach-msg coach-msg-ai");
     let list = null;
     text.replace(/\*\*/g, "").split("\n").map((l) => l.trim()).filter(Boolean).forEach((line) => {
       if (/^[-*•]\s+/.test(line)) {
-        if (!list) { list = el("ul", "coach-list"); box.appendChild(list); }
+        if (!list) { list = el("ul", "coach-list"); msg.appendChild(list); }
         list.appendChild(el("li", "", line.replace(/^[-*•]\s+/, "")));
       } else {
         list = null;
-        box.appendChild(el("p", "", line));
+        msg.appendChild(el("p", "", line));
       }
     });
-    return box;
-  }
-
-  async function ask(question) {
-    question = question.trim();
-    if (!question) return;
-    log.appendChild(el("div", "coach-msg coach-msg-user", question));
-    const thinking = el("div", "coach-msg coach-msg-ai coach-thinking", "Thinking…");
-    log.appendChild(thinking);
-    log.scrollTop = log.scrollHeight;
-    field.value = "";
-    askBtn.disabled = true;
-
-    let reply = null;
-    try {
-      reply = await postJSON("/api/coach", { question, features }, 25000);
-    } catch { /* network error or timeout */ }
-    thinking.remove();
-
-    if (reply && reply.ok && reply.data.answer) {
-      const answer = answerNode(reply.data.answer);
-      log.appendChild(answer);
-      typeOut(answer);
-    } else {
-      const msg = (reply && reply.data && reply.data.error) || "The coach could not answer right now. Try again.";
-      log.appendChild(el("div", "coach-msg coach-msg-error", msg));
-    }
-    askBtn.disabled = false;
-    log.scrollTop = log.scrollHeight;
-    field.focus();
+    return msg;
   }
 
   // type an answer out word by word (instantly with "reduce motion")
-  function typeOut(box) {
-    const parts = [...box.querySelectorAll("p, li")];
+  function typeOut(msg) {
     if (reduceMotion()) return;
-    const texts = parts.map((n) => n.textContent);
+    const parts = [...msg.querySelectorAll(msg.classList.contains("plan-card") ? ".plan-text" : "p, li")];
+    const words = parts.map((n) => n.textContent.split(" "));
     parts.forEach((n) => { n.textContent = ""; });
     let part = 0, word = 0;
-    const words = texts.map((t) => t.split(" "));
     const timer = setInterval(() => {
       if (part >= parts.length) { clearInterval(timer); return; }
       parts[part].textContent = words[part].slice(0, ++word).join(" ");
       if (word >= words[part].length) { part++; word = 0; }
-    }, 45);
+      if (word % 6 === 0 && !msg.classList.contains("plan-card")) log.scrollTop = log.scrollHeight;
+    }, 40);
   }
 
-  // the coach speaks first: a short summary, saved for this report
+  function thinking(text) {
+    const msg = el("div", "coach-msg coach-msg-ai coach-thinking");
+    msg.append(el("span", "dots"), text);
+    log.appendChild(msg);
+    scrollDown();
+    return msg;
+  }
+
+  // ---------- 1. the coach speaks first ----------
+
+  const SUMMARY_KEY = "screensense-ai-summary";
   const SUMMARY_QUESTION = "In 2 or 3 short sentences, explain my result in plain words. " +
     "Then give the one change I should start with this week, as a single line starting with \"- \".";
+
   async function summarize() {
-    const key = "screensense-ai-summary";
-    const stamp = JSON.stringify(features);
-    let cached = null;
-    try { cached = JSON.parse(sessionStorage.getItem(key)); } catch { /* ignore */ }
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(SUMMARY_KEY)); } catch { /* ignore */ }
+    let text = saved && saved.stamp === stamp ? saved.text : null;
 
-    let text = cached && cached.stamp === stamp ? cached.text : null;
     if (!text) {
-      const thinking = el("div", "coach-msg coach-msg-ai coach-thinking", "Reading your result…");
-      log.appendChild(thinking);
-      let reply = null;
-      try { reply = await postJSON("/api/coach", { question: SUMMARY_QUESTION, features }, 25000); } catch { /* ignore */ }
-      thinking.remove();
-      if (!(reply && reply.ok && reply.data.answer)) return; // chips still work
+      const wait = thinking("Reading your result…");
+      const reply = await postJSON("/api/coach", { question: SUMMARY_QUESTION, features }, 25000);
+      wait.remove();
+      if (!(reply.ok && reply.data.answer)) {
+        log.appendChild(el("div", "coach-msg coach-msg-error",
+          (reply.data && reply.data.error) || "The coach could not answer right now. Ask again in a moment."));
+        return;
+      }
       text = reply.data.answer;
-      try { sessionStorage.setItem(key, JSON.stringify({ stamp, text })); } catch { /* ignore */ }
+      try { sessionStorage.setItem(SUMMARY_KEY, JSON.stringify({ stamp, text })); } catch { /* ignore */ }
     }
-    const box = answerNode(text);
-    box.classList.add("coach-summary");
-    log.appendChild(box);
-    typeOut(box);
+    const msg = answerNode(text);
+    msg.classList.add("coach-summary");
+    log.appendChild(msg);
+    typeOut(msg);
+    log.appendChild(el("p", "coach-hint", "Try a fix on the right, then let me turn it into your 7-day plan."));
   }
 
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    ask(field.value);
-  });
+  // ---------- 2. questions ----------
+
+  async function ask(question) {
+    question = question.trim();
+    if (!question || !online) return;
+    log.appendChild(el("div", "coach-msg coach-msg-user", question));
+    const wait = thinking("Thinking…");
+    field.value = "";
+    askBtn.disabled = true;
+
+    const reply = await postJSON("/api/coach", { question, features }, 25000);
+    wait.remove();
+    if (reply.ok && reply.data.answer) {
+      const msg = answerNode(reply.data.answer);
+      log.appendChild(msg);
+      typeOut(msg);
+    } else {
+      log.appendChild(el("div", "coach-msg coach-msg-error",
+        reply.data.error || "The coach could not answer right now. Try again."));
+    }
+    askBtn.disabled = false;
+    scrollDown();
+    field.focus();
+  }
+
+  form.addEventListener("submit", (e) => { e.preventDefault(); ask(field.value); });
   document.querySelectorAll(".coach-chip").forEach((chip) => {
-    chip.addEventListener("click", () => ask(chip.dataset.q || chip.textContent));
+    chip.addEventListener("click", () => ask(chip.textContent));
   });
 
-  async function showCoach() {
-    try {
-      const res = await fetch("/api/coach");
-      const data = await res.json();
-      if (!data.ready) return;
-    } catch { return; }
-    coachCard.hidden = false;
-    summarize();
+  // ---------- 3. the 7-day plan ----------
+
+  const PLAN_KEY = "screensense-ai-plan";
+
+  // what changed on the sliders, in short words: "Unlocks 90 → 45"
+  function goalText(target) {
+    const parts = [];
+    const hours = (h) => (h % 1 ? `${Math.floor(h)}h 30m` : `${h}h`);
+    if (target["Screen Time (hrs)"] !== features["Screen Time (hrs)"]) {
+      parts.push(`Screen time ${hours(features["Screen Time (hrs)"])} → ${hours(target["Screen Time (hrs)"])}`);
+    }
+    if (target["Unlocks"] !== features["Unlocks"]) parts.push(`Unlocks ${features["Unlocks"]} → ${target["Unlocks"]}`);
+    if (target["Notifications"] !== features["Notifications"]) {
+      parts.push(`Notifications ${features["Notifications"]} → ${target["Notifications"]}`);
+    }
+    if (target["Dark/Bedtime Use"] !== features["Dark/Bedtime Use"]) {
+      parts.push(target["Dark/Bedtime Use"] ? "Phone in bed" : "Phone out of bed");
+    }
+    return parts;
   }
 
-  showWhatIf();
-  showCoach();
+  // backup plan when the AI is offline: simple steps for the picked changes
+  function rulesPlan(target) {
+    const steps = [];
+    if (features["Dark/Bedtime Use"] && !target["Dark/Bedtime Use"]) steps.push("Charge your phone outside the bedroom tonight.");
+    if (target["Unlocks"] < features["Unlocks"]) steps.push(`Keep your phone in another room for one hour. Aim for ${target["Unlocks"]} unlocks.`);
+    if (target["Notifications"] < features["Notifications"]) steps.push(`Turn off alerts from apps that aren't people. Aim for ${target["Notifications"]} a day.`);
+    if (target["Screen Time (hrs)"] < features["Screen Time (hrs)"]) steps.push(`Set app limits so your screen time stays under ${target["Screen Time (hrs)"]}h.`);
+    const extra = [
+      "Notice when you reach for your phone most, and why.",
+      "Move your 3 most-opened apps off the home screen.",
+      "Screens off 30 minutes before bed.",
+      "Use the 20-20-20 rule: every 20 minutes, look 20 feet away for 20 seconds.",
+      "Take one phone-free walk or meal today.",
+      "Look back at the week. Keep the step that helped most.",
+    ];
+    while (steps.length < 7) steps.push(extra[steps.length % extra.length]);
+    return steps.slice(0, 7);
+  }
+
+  let plan = null; // { stamp, goal, by, days[], done[] }
+
+  function savePlan() {
+    try { localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); } catch { /* storage off */ }
+  }
+
+  function showPlan(animate) {
+    log.querySelectorAll(".plan-card").forEach((n) => n.remove());
+    const card = el("div", "coach-msg plan-card");
+    card.appendChild(el("p", "plan-card-title", "Your 7-day plan"));
+    card.appendChild(el("p", "plan-goal", plan.goal));
+
+    const list = el("ol", "plan-list");
+    const progress = el("p", "plan-progress");
+    const showProgress = () => {
+      const n = plan.done.length;
+      progress.textContent = n === 7 ? "All 7 days done. Take a new check to see your new risk."
+        : n ? `${n} of 7 days done` : "Tap a day when you've done it.";
+    };
+    plan.days.forEach((text, i) => {
+      const day = i + 1;
+      const item = el("li");
+      const btn = el("button", "plan-day");
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(plan.done.includes(day)));
+      btn.innerHTML = '<span class="plan-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>';
+      btn.append(el("span", "plan-n", `Day ${day}`), el("span", "plan-text", text));
+      btn.addEventListener("click", () => {
+        const done = plan.done.includes(day);
+        plan.done = done ? plan.done.filter((d) => d !== day) : [...plan.done, day];
+        btn.setAttribute("aria-pressed", String(!done));
+        savePlan();
+        showProgress();
+      });
+      item.appendChild(btn);
+      list.appendChild(item);
+    });
+    card.append(list, progress);
+    if (plan.by === "rules") card.appendChild(el("p", "plan-by", "Made from our rules because the AI is offline."));
+    showProgress();
+    log.appendChild(card);
+    if (animate) typeOut(card);
+    // scroll the chat so the plan's title is at the top
+    log.scrollTo({ top: card.offsetTop - 16, behavior: reduceMotion() ? "auto" : "smooth" });
+  }
+
+  planBtn.addEventListener("click", async () => {
+    const fix = window.SSFix;
+    const target = fix.target();
+    const goals = goalText(target);
+    let goal = goals.length ? goals.join(" · ") : "The AI picked the changes for you";
+    if (goals.length) goal += ` · Risk ${pct(fix.now())} → ${pct(await fix.scoreNow())}`;
+
+    if (!online) {
+      plan = { stamp, goal, by: "rules", days: rulesPlan(target), done: [] };
+      savePlan();
+      showPlan(false);
+      return;
+    }
+
+    planBtn.disabled = true;
+    setStatus("Writing your plan", "busy");
+    if (goals.length) log.appendChild(el("div", "coach-msg coach-msg-user", `Make me a plan for: ${goals.join(", ")}`));
+    const wait = thinking("Writing your 7-day plan…");
+    const reply = await postJSON("/api/plan", { features, target }, 30000);
+    wait.remove();
+    planBtn.disabled = false;
+    setStatus("Online", "on");
+
+    if (reply.ok && reply.data.days) {
+      if (!goals.length) goal += ` · Risk today ${pct(reply.data.probability_now)}`;
+      plan = { stamp, goal, by: "ai", days: reply.data.days, done: [] };
+    } else {
+      log.appendChild(el("div", "coach-msg coach-msg-error",
+        (reply.data.error || "The AI could not write the plan.") + " Here's one from our rules instead."));
+      plan = { stamp, goal, by: "rules", days: rulesPlan(target), done: [] };
+    }
+    savePlan();
+    showPlan(plan.by === "ai");
+  });
+
+  // first line of the plan, for the share card
+  window.SSPlan = { firstDay: () => (plan ? plan.days[0] : null) };
+
+  // ---------- start ----------
+
+  async function start() {
+    let ready = false;
+    try { ready = (await (await fetch("/api/coach")).json()).ready; } catch { /* server offline */ }
+    online = Boolean(ready);
+
+    if (!online) {
+      setStatus("Offline", "off");
+      document.querySelector(".ai-input").classList.add("is-off");
+      field.disabled = askBtn.disabled = true;
+      log.appendChild(el("div", "coach-msg coach-msg-ai",
+        "The AI coach is offline right now. You can still try fixes, and the plan will come from our rules."));
+    } else {
+      setStatus("Reading your result", "busy");
+      await summarize();
+      setStatus("Online", "on");
+    }
+
+    // a plan made earlier for this same report comes back
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(PLAN_KEY)); } catch { /* ignore */ }
+    if (saved && saved.stamp === stamp) {
+      plan = saved;
+      showPlan(false);
+      log.scrollTop = 0;
+    }
+  }
+
+  start();
 })();
