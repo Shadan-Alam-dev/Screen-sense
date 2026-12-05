@@ -6,12 +6,12 @@
 //    shows on the phone, and every few seconds the next one lights up
 //    (a teal line slides down to it).
 //    Clicking or hovering a step shows it straight away.
-// 3. Smooth scrolling (Lenis): normal scrolling with soft momentum.
+// 3. Smooth scrolling: moved to common.js.
 // 4. Phones: the phone sticks at the top of "How it works" and the steps
 //    light up as they scroll past (no timer).
 
-import { createStagePhone, createFlatPhones } from "./phone3d.js?v=12";
-import { makeScreens } from "./phone-screens.js?v=12";
+import { createStagePhone, createFlatPhones } from "./phone3d.js?v=13";
+import { makeScreens } from "./phone-screens.js?v=13";
 
 const STEP_SECONDS = 6;
 // "reduce motion" (device setting or the header switch), read live
@@ -85,36 +85,7 @@ new IntersectionObserver(([entry]) => {
 }, { threshold: 0.4 }).observe(list);
 
 
-// ---------- 3. smooth scrolling (Lenis) ----------
-// Normal, continuous scrolling, just smoother: the page glides with soft
-// momentum and settles gently. Off when "reduce motion" is on.
-
-let smooth = null;
-
-function startSmooth() {
-  if (smooth || reduceMotion() || !window.Lenis) return;
-  smooth = new window.Lenis({
-    lerp: 0.085,              // lower = smoother and slower to settle
-    wheelMultiplier: 0.9,
-    anchors: { offset: -document.querySelector(".site-header").offsetHeight },
-  });
-  const tick = (time) => {
-    if (!smooth) return;
-    smooth.raf(time);
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-
-function stopSmooth() {
-  if (!smooth) return;
-  smooth.destroy();
-  smooth = null;
-}
-
-startSmooth();
-new MutationObserver(() => (reduceMotion() ? stopSmooth() : startSmooth()))
-  .observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
+// ---------- 3. smooth scrolling: now in common.js (all pages) ----------
 
 // ---------- 4. phones: steps follow the scroll ----------
 // On narrow screens the phone sticks at the top of "How it works" and the

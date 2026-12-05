@@ -6,7 +6,7 @@
 //
 //   1. landing: one intro when the page opens
 //   2. landing: sections slide in as you scroll
-//   3. report:  cards rise in when the page opens
+//   3. report:  the result comes in when the page opens
 //   4. helpers report.js and coach.js call: needle, countUp, bars, reply
 
 (function () {
@@ -102,7 +102,17 @@
   // ---------- 3. report intro ----------
 
   if (document.querySelector("main.report")) {
-    const result = document.querySelector(".r-result");
-    if (result) gsap.from(result, { autoAlpha: 0, y: 24, duration: 0.8, ease: "power3.out" });
+    // the result lines come in one after another, the dial fades up
+    gsap.from(".r-hero-copy > *", { autoAlpha: 0, y: 26, duration: 0.85, ease: "power3.out", stagger: 0.08 });
+    gsap.from(".dial", { autoAlpha: 0, scale: 0.92, duration: 1.1, ease: "power3.out", delay: 0.1 });
+    // sections 2 and 3 appear later (after the server answers), so
+    // re-measure the scroll triggers whenever the page height changes
+    if (hasScroll && "ResizeObserver" in window) {
+      let wait = null;
+      new ResizeObserver(() => {
+        clearTimeout(wait);
+        wait = setTimeout(() => ScrollTrigger.refresh(), 150);
+      }).observe(document.body);
+    }
   }
 })();

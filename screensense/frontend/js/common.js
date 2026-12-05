@@ -75,6 +75,35 @@
     window.addEventListener("scroll", onScroll, { passive: true });
   }
 
+  // 2b. smooth scrolling (Lenis, on pages that load vendor/lenis.min.js):
+  // normal scrolling, just smoother, with soft momentum. Off while
+  // "reduce motion" is on.
+  let smooth = null;
+  const reducedNow = () => document.documentElement.getAttribute("data-motion") === "reduced";
+  function startSmooth() {
+    if (smooth || reducedNow() || !window.Lenis) return;
+    const header = document.querySelector(".site-header");
+    smooth = new window.Lenis({
+      lerp: 0.085,              // lower = smoother and slower to settle
+      wheelMultiplier: 0.9,
+      anchors: { offset: header ? -header.offsetHeight : 0 },
+    });
+    const tick = (time) => {
+      if (!smooth) return;
+      smooth.raf(time);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  function stopSmooth() {
+    if (!smooth) return;
+    smooth.destroy();
+    smooth = null;
+  }
+  startSmooth();
+  new MutationObserver(() => (reducedNow() ? stopSmooth() : startSmooth()))
+    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
+
   // 3. fade sections in as they enter the screen
   const items = document.querySelectorAll(".reveal");
   if (!("IntersectionObserver" in window)) {
