@@ -15,7 +15,8 @@
 
 import * as THREE from "../vendor/three.module.min.js";
 
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// "reduce motion" (device setting or the header switch), read live
+const reduceMotion = () => document.documentElement.getAttribute("data-motion") === "reduced";
 
 const PHONE_W = 0.76, PHONE_H = 1.56, DEPTH = 0.08;
 const SCREEN_W = 0.70, SCREEN_H = 1.50;
@@ -63,6 +64,22 @@ export function placeAlongSlots() {
   const raw = to.at > from.at ? clamp((y - from.at) / (to.at - from.at), 0, 1) : 0;
   const t = raw * raw * (3 - 2 * raw); // smooth start and stop
   return { from, to, t };
+}
+
+// phones and small tablets: sections are stacked, so the phone must not
+// slide between them (it would cross the text). It sits on the slot
+// that shows most, and scrolls with it like a picture.
+export function placeOnVisibleSlot() {
+  const winH = window.innerHeight;
+  let best = null, bestShown = -1;
+  document.querySelectorAll(".phone-slot").forEach((slot) => {
+    const rect = slot.getBoundingClientRect();
+    if (!rect.height || !slot.offsetParent) return;
+    const shown = Math.max(0, Math.min(rect.bottom, winH) - Math.max(rect.top, 0)) / rect.height
+      - Math.abs(rect.top + rect.height / 2 - winH / 2) / 100000; // tie-break: nearer the middle
+    if (shown > bestShown) { best = { slot, rect, at: 0 }; bestShown = shown; }
+  });
+  return best ? { from: best, to: best, t: 0 } : null;
 }
 
 export function createStagePhone(stage, screens) {
@@ -203,7 +220,7 @@ export function createStagePhone(stage, screens) {
     previous = current;
     current = screens[name];
     current.reset();
-    if (reduceMotion) current.still();
+    if (reduceMotion()) current.still();
     fade = previous ? 0 : 1;
   }
 
@@ -222,7 +239,7 @@ export function createStagePhone(stage, screens) {
 
   function updateArrivals(dt) {
     arrivals.forEach((a, section) => {
-      a.now += (a.goal - a.now) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 6));
+      a.now += (a.goal - a.now) * (reduceMotion() ? 1 : 1 - Math.exp(-dt * 6));
       section.style.setProperty("--arrive", a.now.toFixed(3));
       a.goal = 0; // set again next frame
     });
@@ -232,11 +249,14 @@ export function createStagePhone(stage, screens) {
 
   const now = { x: 0, y: 0, scale: 0.0001, turn: TURN.right };
   let first = true;
+  let lastSlot = null;
+  let wasReduced = reduceMotion();
   const clock = new THREE.Clock();
 
   function frame() {
     const dt = Math.min(clock.getDelta(), 0.05);
-    const place = placeAlongSlots();
+    const narrow = W <= 900;
+    const place = narrow ? placeOnVisibleSlot() : placeAlongSlots();
     scene.visible = Boolean(place); // no slot on this screen size: no phone
 
     if (place) {
@@ -271,13 +291,18 @@ export function createStagePhone(stage, screens) {
         first = false;
       }
 
-      const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 16); // follow the scroll smoothly
+      // narrow screens: a new slot makes the phone pop in there
+      if (narrow && near.slot !== lastSlot) now.scale = target.scale * 0.85;
+      lastSlot = near.slot;
+
+      // follow the scroll smoothly (exactly, on narrow screens)
+      const k = reduceMotion() || narrow ? 1 : 1 - Math.exp(-dt * 16);
       now.x += (target.x - now.x) * k;
       now.y += (target.y - now.y) * k;
       now.turn += (target.turn - now.turn) * k;
 
       const hovering = mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
-      now.scale += (target.scale * (hovering ? 1.03 : 1) - now.scale) * (reduceMotion ? 1 : 1 - Math.exp(-dt * 8));
+      now.scale += (target.scale * (hovering ? 1.03 : 1) - now.scale) * (reduceMotion() ? 1 : 1 - Math.exp(-dt * 8));
 
       // mouse tilt, relative to the slot
       const mx = mouse.x < 0 ? 0 : clamp(((mouse.x - midX(r)) / r.width) * 2, -1.2, 1.2);
@@ -286,9 +311,9 @@ export function createStagePhone(stage, screens) {
       // lean while scrolling
       const scrolled = window.scrollY - lastScroll;
       lastScroll = window.scrollY;
-      if (!reduceMotion) lean += (clamp(scrolled * 0.005, -0.3, 0.3) - lean) * 0.12;
+      if (!reduceMotion()) lean += (clamp(scrolled * 0.005, -0.3, 0.3) - lean) * 0.12;
 
-      const float = reduceMotion ? 0 : Math.sin(clock.elapsedTime * 1.2) * 0.02 * now.scale;
+      const float = reduceMotion() ? 0 : Math.sin(clock.elapsedTime * 1.2) * 0.02 * now.scale;
       phone.position.set(now.x, now.y + float, 0);
       phone.scale.setScalar(now.scale);
       phone.rotation.y += (now.turn + mx * 0.28 - phone.rotation.y) * 0.08;
@@ -299,7 +324,7 @@ export function createStagePhone(stage, screens) {
       rim.intensity += ((hovering ? 26 : 14) - rim.intensity) * 0.08;
 
       // the glow breathes slowly and gets brighter on hover
-      const breathe = reduceMotion ? 1 : 1 + Math.sin(clock.elapsedTime * 0.9) * 0.05;
+      const breathe = reduceMotion() ? 1 : 1 + Math.sin(clock.elapsedTime * 0.9) * 0.05;
       // a plane at depth z must sit (CAMERA_Z - z) / CAMERA_Z further out
       // to line up with the phone's middle on screen
       const behind = (z) => (CAMERA_Z - z) / CAMERA_Z;
@@ -310,7 +335,7 @@ export function createStagePhone(stage, screens) {
       sun.scale.setScalar(now.scale * 2.6 * breathe);
       rays.position.set(now.x * behind(-0.9), (now.y + float) * behind(-0.9), -0.9);
       rays.scale.setScalar(now.scale * 3.1 * breathe);
-      if (!reduceMotion) rays.rotation.z += dt * 0.05;
+      if (!reduceMotion()) rays.rotation.z += dt * 0.05;
       rays.material.opacity += ((hovering ? 0.9 : 0.65) - rays.material.opacity) * 0.08;
       shadow.position.set(now.x * behind(-0.3), (now.y - now.scale * PHONE_H * 0.56) * behind(-0.3), -0.3);
       shadow.scale.set(now.scale * 1.1, now.scale * 0.16, 1);
@@ -322,16 +347,21 @@ export function createStagePhone(stage, screens) {
 
     updateArrivals(dt);
 
+    if (reduceMotion() !== wasReduced) {
+      wasReduced = reduceMotion();
+      if (wasReduced && current) { current.still(); previous = null; }
+    }
+
     // draw the screen; cross-fade when it changes
     if (current) {
-      const step = reduceMotion ? 0 : dt;
+      const step = reduceMotion() ? 0 : dt;
       if (previous && fade < 1) {
         previous.draw(ctx, canvas.width, canvas.height, step);
         fade = Math.min(1, fade + dt * 3.5);
-        ctx.globalAlpha = reduceMotion ? 1 : fade;
+        ctx.globalAlpha = reduceMotion() ? 1 : fade;
         current.draw(ctx, canvas.width, canvas.height, step);
         ctx.globalAlpha = 1;
-        if (fade >= 1 || reduceMotion) previous = null;
+        if (fade >= 1 || reduceMotion()) previous = null;
       } else {
         current.draw(ctx, canvas.width, canvas.height, step);
       }
@@ -370,9 +400,9 @@ export function createFlatPhones(makeScreens) {
       if (name !== p.name) {
         p.name = name;
         p.screens[name].reset();
-        if (reduceMotion) p.screens[name].still();
+        if (reduceMotion()) p.screens[name].still();
       }
-      p.screens[name].draw(p.ctx, 600, 1286, reduceMotion ? 0 : dt);
+      p.screens[name].draw(p.ctx, 600, 1286, reduceMotion() ? 0 : dt);
     });
     requestAnimationFrame(frame);
   }

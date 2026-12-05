@@ -6,15 +6,16 @@
 //    shows on the phone, and every few seconds the next one lights up
 //    (a teal line slides down to it).
 //    Clicking or hovering a step shows it straight away.
-// 3. Wide screens: one scroll = one section, centred under the header.
-//    One mouse notch or one swipe is enough; a trackpad's leftover
-//    momentum is ignored so it never skips a section.
+// 3. Smooth scrolling (Lenis): normal scrolling with soft momentum.
+// 4. Phones: the phone sticks at the top of "How it works" and the steps
+//    light up as they scroll past (no timer).
 
-import { createStagePhone, createFlatPhones } from "./phone3d.js?v=9";
-import { makeScreens } from "./phone-screens.js?v=9";
+import { createStagePhone, createFlatPhones } from "./phone3d.js?v=11";
+import { makeScreens } from "./phone-screens.js?v=11";
 
 const STEP_SECONDS = 6;
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// "reduce motion" (device setting or the header switch), read live
+const reduceMotion = () => document.documentElement.getAttribute("data-motion") === "reduced";
 
 // ---------- 0. text lines that come in one after another ----------
 
@@ -59,7 +60,7 @@ function showStep(index) {
 
 function startAuto() {
   stopAuto();
-  if (reduceMotion) return;
+  if (reduceMotion() || window.innerWidth <= 900) return; // phones: scroll decides
   timer = setInterval(() => showStep((current + 1) % tabs.length), STEP_SECONDS * 1000);
 }
 
@@ -84,92 +85,56 @@ new IntersectionObserver(([entry]) => {
 }, { threshold: 0.4 }).observe(list);
 
 
-// ---------- 3. one scroll = one section ----------
+// ---------- 3. smooth scrolling (Lenis) ----------
+// Normal, continuous scrolling, just smoother: the page glides with soft
+// momentum and settles gently. Off when "reduce motion" is on.
 
-const sections = [...document.querySelectorAll(".hero, .how, .final")];
-const GLIDE_MS = 1100;       // time for the glide between sections
-const QUIET_MS = 300;        // gap that ends one scroll gesture
+let smooth = null;
 
-let moving = false;          // gliding right now
-let waitForQuiet = false;    // ignore trackpad "momentum" after a glide
-let lastWheel = 0;
-let lastSize = 0;           // size of the last wheel step
-
-function stops() {
-  const header = document.querySelector(".site-header").offsetHeight;
-  const end = document.documentElement.scrollHeight - window.innerHeight;
-  const list = sections.map((s) => Math.min(end, Math.max(0, s.offsetTop - header)));
-  if (end - list[list.length - 1] > 10) list.push(end); // the footer
-  return list;
-}
-
-function nearestStop(list) {
-  let best = 0;
-  list.forEach((top, i) => {
-    if (Math.abs(top - window.scrollY) < Math.abs(list[best] - window.scrollY)) best = i;
+function startSmooth() {
+  if (smooth || reduceMotion() || !window.Lenis) return;
+  smooth = new window.Lenis({
+    lerp: 0.085,              // lower = smoother and slower to settle
+    wheelMultiplier: 0.9,
+    anchors: { offset: -document.querySelector(".site-header").offsetHeight },
   });
-  return best;
+  const tick = (time) => {
+    if (!smooth) return;
+    smooth.raf(time);
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
-function glide(direction) {
-  const list = stops();
-  const from = nearestStop(list);
-  const to = Math.max(0, Math.min(list.length - 1, from + direction));
-  if (to === from) return;
-  moving = true;
-  waitForQuiet = true;
-  if (reduceMotion) {
-    window.scrollTo(0, list[to]);
-    moving = false;
-    return;
-  }
-  // our own glide: starts gently, speeds up, settles gently
-  const start = window.scrollY;
-  const distance = list[to] - start;
-  const began = performance.now();
-  const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
-  function step(now) {
-    const p = Math.min(1, (now - began) / GLIDE_MS);
-    window.scrollTo(0, start + distance * ease(p));
-    if (p < 1) requestAnimationFrame(step);
-    else moving = false;
-  }
-  requestAnimationFrame(step);
+function stopSmooth() {
+  if (!smooth) return;
+  smooth.destroy();
+  smooth = null;
 }
 
-const wideScreen = () => window.innerWidth > 900;
+startSmooth();
+new MutationObserver(() => (reduceMotion() ? stopSmooth() : startSmooth()))
+  .observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
 
-window.addEventListener("wheel", (e) => {
-  if (!wideScreen() || e.ctrlKey) return; // phones scroll normally; ctrl = zoom
-  e.preventDefault();
-  if (!e.deltaY) return;                  // sideways scroll
+// ---------- 4. phones: steps follow the scroll ----------
+// On narrow screens the phone sticks at the top of "How it works" and the
+// steps scroll up under it. The step nearest the middle of what is left
+// of the screen lights up, and the phone shows it.
 
-  const now = performance.now();
-  const size = Math.abs(e.deltaY);
-  const quiet = now - lastWheel > QUIET_MS;
-  // trackpad momentum only slows down, so speeding up = a fresh swipe
-  const speedingUp = size >= lastSize + 2;
-  lastWheel = now;
-  lastSize = size;
+const narrow = () => window.innerWidth <= 900;
 
-  if (moving) return;                     // already gliding
-  if (waitForQuiet) {
-    // after a glide, the trackpad keeps sending small "momentum" steps:
-    // ignore them until a pause or a fresh, faster swipe
-    if (size < 3 || (!quiet && !speedingUp)) return;
-    waitForQuiet = false;
-  }
+function stepFromScroll() {
+  if (!narrow()) return;
+  stopAuto();
+  const line = window.innerHeight * 0.68;
+  let best = 0, bestGap = Infinity;
+  tabs.forEach((tab, i) => {
+    const r = tab.getBoundingClientRect();
+    const gap = Math.abs(r.top + r.height / 2 - line);
+    if (gap < bestGap) { best = i; bestGap = gap; }
+  });
+  if (best !== current || howSlot.dataset.screen !== tabs[best].dataset.screen) showStep(best);
+}
 
-  // the first movement of a new scroll (one mouse notch, or the start
-  // of a swipe) is enough to go to the next section
-  glide(Math.sign(e.deltaY));
-}, { passive: false });
-
-window.addEventListener("keydown", (e) => {
-  if (!wideScreen() || e.target.closest("input, textarea, select, button")) return;
-  const down = ["ArrowDown", "PageDown", " "].includes(e.key) && !e.shiftKey;
-  const up = ["ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey);
-  if (!down && !up) return;
-  e.preventDefault();
-  if (!moving) glide(down ? 1 : -1);
-});
+window.addEventListener("scroll", stepFromScroll, { passive: true });
+window.addEventListener("resize", stepFromScroll);
