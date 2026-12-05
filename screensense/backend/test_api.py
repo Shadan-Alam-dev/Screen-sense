@@ -123,7 +123,7 @@ def test_coach_without_key_says_not_set_up():
 def test_coach_answers_and_uses_the_users_numbers():
     coach.os.environ["GEMINI_API_KEY"] = "test-key"
     seen = {}
-    def fake_gemini(prompt):
+    def fake_gemini(prompt, max_tokens=400):
         seen["prompt"] = prompt
         return "Try charging your phone outside the bedroom."
     answer = coach.ask("How do I sleep better?", HEAVY, 0.9, "1.2.3.4", send=fake_gemini)
@@ -137,11 +137,24 @@ def test_coach_rate_limit_per_visitor():
     answers = []
     for _ in range(coach.PER_VISITOR_PER_HOUR + 1):
         try:
-            answers.append(coach.ask("hi", CALM, 0.1, "9.9.9.9", send=lambda p: "ok"))
+            answers.append(coach.ask("hi", CALM, 0.1, "9.9.9.9", send=lambda p, t=400: "ok"))
         except coach.CoachError as error:
             answers.append(error.status)
     assert answers[-1] == 429
     assert answers.count("ok") == coach.PER_VISITOR_PER_HOUR
+
+
+def test_plan_has_7_days_and_mentions_the_target():
+    coach.os.environ["GEMINI_API_KEY"] = "test-key"
+    seen = {}
+    def fake_gemini(prompt, max_tokens=400):
+        seen["prompt"] = prompt
+        return "\n".join(f"Day {n}: small step {n}" for n in range(1, 8))
+    target = {**HEAVY, "Unlocks": 75, "Dark/Bedtime Use": 0}
+    days = coach.plan(HEAVY, target, 0.9, 0.5, "5.6.7.8", send=fake_gemini)
+    assert days == [f"small step {n}" for n in range(1, 8)]
+    assert "Unlocks a day: 150 -> 75" in seen["prompt"]
+    assert "Phone in bed with lights off: yes -> no" in seen["prompt"]
 
 
 def test_website_is_served():

@@ -1,8 +1,12 @@
 """
-coach.py — "Ask ScreenSense", the AI coach on the report page
+coach.py — the AI coach on the report page (Google Gemini)
 
-The user's question, their 14 answers and their risk result go to
-Google Gemini, which writes a short, personal answer.
+Two jobs:
+  1. ask()  → answers the user's question, using their 14 answers
+              and their risk result
+  2. plan() → writes a 7-day plan that takes the user from today's
+              habits to the habits they picked on the "Try a fix"
+              sliders (the ML model already scored both)
 
 Safety and cost rules:
   • the API key stays on the server (.env file or Railway Variables)
@@ -131,12 +135,12 @@ class CoachError(Exception):
         self.message = message
 
 
-def call_gemini(prompt):
+def call_gemini(prompt, max_words_tokens=400):
     url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
            f"{model_name()}:generateContent")
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 400},
+        "generationConfig": {"temperature": 0.6, "maxOutputTokens": max_words_tokens},
     }
     # httpx brings its own certificates, so HTTPS also works on macOS Python
     response = httpx.post(url, json=body, timeout=20,
@@ -146,21 +150,10 @@ def call_gemini(prompt):
     return "".join(part.get("text", "") for part in parts).strip()
 
 
-def ask(question, features, chance_high, visitor, send=None):
-    question = (question or "").strip()
-    if not question:
-        raise CoachError(422, "Type a question first.")
-    if len(question) > MAX_QUESTION_CHARS:
-        raise CoachError(422, f"Keep the question under {MAX_QUESTION_CHARS} characters.")
-    if not api_key():
-        raise CoachError(503, "The AI coach is not set up on this server.")
-    if not allowed(visitor):
-        raise CoachError(429, "The coach needs a short break. Try again in a while.")
-
-    prompt = (f"{RULES}\n\nThe user's answers:\n{describe(features, chance_high)}"
-              f"\n\nThe user's question:\n{question}")
+def send_prompt(prompt, send=None, max_tokens=400):
+    """Send a prompt to Gemini; turn any failure into a CoachError."""
     try:
-        answer = (send or call_gemini)(prompt)
+        answer = (send or call_gemini)(prompt, max_tokens)
     except httpx.HTTPStatusError as error:
         # the real reason goes to the terminal, a simple one to the user
         print("Gemini error:", error.response.status_code, error.response.text[:300])
@@ -173,3 +166,92 @@ def ask(question, features, chance_high, visitor, send=None):
     if not answer:
         raise CoachError(502, "The coach could not answer that. Try asking differently.")
     return answer
+
+
+def check_can_ask(visitor):
+    if not api_key():
+        raise CoachError(503, "The AI coach is not set up on this server.")
+    if not allowed(visitor):
+        raise CoachError(429, "The coach needs a short break. Try again in a while.")
+
+
+def ask(question, features, chance_high, visitor, send=None):
+    question = (question or "").strip()
+    if not question:
+        raise CoachError(422, "Type a question first.")
+    if len(question) > MAX_QUESTION_CHARS:
+        raise CoachError(422, f"Keep the question under {MAX_QUESTION_CHARS} characters.")
+    check_can_ask(visitor)
+
+    prompt = (f"{RULES}\n\nThe user's answers:\n{describe(features, chance_high)}"
+              f"\n\nThe user's question:\n{question}")
+    return send_prompt(prompt, send)
+
+
+# ---------- the 7-day plan ----------
+
+PLAN_RULES = """You are the ScreenSense coach inside a student-built web app that
+estimates smartphone-related health risk. Write a 7-day plan that moves
+this user, step by step, from their habits today to the target habits.
+
+Format, exactly 7 lines and nothing else:
+Day 1: <one small, concrete action, at most 14 words>
+Day 2: ...
+...
+Day 7: ...
+
+Rules:
+- Start easy and build up; by Day 7 they should be living the target.
+- Use their real numbers (for example "from 90 unlocks to 45").
+- Plain text, no bold, no intro, no closing line.
+- You are not a doctor. If they report a racing heart or chest
+  discomfort, Day 1 must be: book a check-up with a doctor."""
+
+# habits the sliders can change: (column, how to say it)
+PLAN_HABITS = [
+    ("Screen Time (hrs)", "Screen time (hours a day)"),
+    ("Unlocks", "Unlocks a day"),
+    ("Notifications", "Notifications a day"),
+    ("Dark/Bedtime Use", "Phone in bed with lights off"),
+]
+
+
+def describe_target(features, target):
+    """What the user wants to change, e.g. 'Unlocks a day: 90 -> 45'."""
+    lines = []
+    for key, label in PLAN_HABITS:
+        before, after = features[key], target[key]
+        if key == "Dark/Bedtime Use":
+            before, after = ("yes" if before else "no"), ("yes" if after else "no")
+        else:
+            before, after = f"{before:g}", f"{after:g}"
+        if before != after:
+            lines.append(f"{label}: {before} -> {after}")
+    if not lines:
+        return "No target picked. Choose the 1 or 2 changes that would help them most."
+    return "\n".join(lines)
+
+
+def read_days(text):
+    """The 'Day N: ...' lines from Gemini's answer, in order."""
+    days = {}
+    for line in text.replace("**", "").splitlines():
+        line = line.strip().lstrip("-*• ")
+        if line.lower().startswith("day "):
+            number, _, action = line[4:].partition(":")
+            if number.strip().isdigit() and action.strip():
+                days[int(number)] = action.strip()
+    return [days[n] for n in range(1, 8) if n in days]
+
+
+def plan(features, target, chance_now, chance_after, visitor, send=None):
+    check_can_ask(visitor)
+    prompt = (f"{PLAN_RULES}\n\nThe user's answers today:\n"
+              f"{describe(features, chance_now)}"
+              f"\n\nTarget habits:\n{describe_target(features, target)}"
+              f"\nWith the target habits the model's chance of High risk is "
+              f"{chance_after:.0%} (today {chance_now:.0%}).")
+    days = read_days(send_prompt(prompt, send, max_tokens=700))
+    if len(days) < 7:
+        raise CoachError(502, "The coach could not write the plan. Try again.")
+    return days

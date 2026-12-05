@@ -1,12 +1,14 @@
 """
 main.py — the ScreenSense backend (FastAPI)
 
-It does five jobs:
+It does these jobs:
   1. POST /api/predict  → takes the 14 model inputs, returns the
                           chance of High risk and the risk level
   2. POST /api/explain  → "what if": how much each habit change
                           would lower that chance (uses the model)
   3. POST /api/coach    → AI coach answer from Gemini (see coach.py)
+     POST /api/plan     → Gemini writes a 7-day plan towards the
+                          habits picked on the report's sliders
   4. GET /api/news      → three health headlines (see news.py)
   5. serves the website from the ../frontend folder
 
@@ -74,6 +76,11 @@ class PredictRequest(BaseModel):
 class CoachRequest(BaseModel):
     question: str
     features: Features
+
+
+class PlanRequest(BaseModel):
+    features: Features   # today's answers
+    target: Features     # the same answers with the slider changes
 
 
 def level_for(chance_high):
@@ -189,17 +196,34 @@ def coach_status():
     return {"ready": bool(coach.api_key())}
 
 
+def visitor_of(request):
+    # behind Railway's proxy the real visitor IP is in X-Forwarded-For
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return forwarded.split(",")[0].strip() or request.client.host
+
+
 @app.post("/api/coach")
 def ask_coach(body: CoachRequest, request: Request):
     features = body.features.model_dump(by_alias=True)
-    # behind Railway's proxy the real visitor IP is in X-Forwarded-For
-    forwarded = request.headers.get("x-forwarded-for", "")
-    visitor = forwarded.split(",")[0].strip() or request.client.host
+    visitor = visitor_of(request)
     try:
         answer = coach.ask(body.question, features, chance_of_high(features), visitor)
     except coach.CoachError as error:
         return JSONResponse(status_code=error.status, content={"error": error.message})
     return {"answer": answer}
+
+
+@app.post("/api/plan")
+def make_plan(body: PlanRequest, request: Request):
+    features = body.features.model_dump(by_alias=True)
+    target = body.target.model_dump(by_alias=True)
+    now, after = chance_of_high(features), chance_of_high(target)
+    try:
+        days = coach.plan(features, target, now, after, visitor_of(request))
+    except coach.CoachError as error:
+        return JSONResponse(status_code=error.status, content={"error": error.message})
+    return {"days": days, "probability_now": round(now, 3),
+            "probability_after": round(after, 3)}
 
 
 # ---------- the website ----------
