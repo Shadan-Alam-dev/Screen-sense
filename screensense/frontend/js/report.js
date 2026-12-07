@@ -6,7 +6,7 @@
 // If the backend didn't reply, the risk is estimated in the browser with score.js
 // and the strip says so.
 //
-// This file: the alert strip, your answers, Save as PDF and Share.
+// This file: the result and "What I found", your answers, Save as PDF and Share.
 // fix.js: the "Try a fix" sliders.  coach.js: the AI coach and plan.
 
 (function () {
@@ -57,7 +57,7 @@
     return n;
   };
 
-  // ---------- 1. the alert strip ----------
+  // ---------- 1. the result Dr. Sense presents ----------
 
   const assessment = Score.assess(f);
   const fromModel = result && typeof result.probability_high === "number";
@@ -72,7 +72,7 @@
 
   document.querySelector(".risk").classList.add(`is-${level.id}`);
   $("riskLevel").textContent = level.name;
-  $("riskPct").textContent = `· ${pct}`;
+  $("riskPct").textContent = pct;
   $("riskConf").textContent = "chance of high risk";
 
   const tag = $("sourceTag");
@@ -84,34 +84,48 @@
     tag.title = "The prediction server didn't answer, so this was worked out in your browser with the same scoring rules.";
   }
 
-  // the habits and symptoms behind the result, worst first.
-  // Red = strong signal, amber = some signal.
-  const FLAG_TEXT = {
-    screen: () => `Screen time ${fmtTime(screenMinutes)}`,
-    hooked: (v) => `Feeling hooked ${v}/10`,
-    unlocks: (v) => `${v} unlocks a day`,
-    notifs: (v) => `${v} notifications a day`,
-    bed: () => "Phone in bed at night",
-    scroll: () => `Scrolling: ${answers.scroll || "often"}`,
-    sleep: () => "Trouble sleeping",
-    stress: () => "Anxious or stressed",
-    head: () => `Headaches: ${answers.head || "often"}`,
-    eyes: () => "Dry or watery eyes",
-    heart: () => "Racing heart",
-    prod: (v) => `Productivity ${v}/10`,
+  // "What I found": the habits and symptoms behind the result, worst
+  // first, as rows like the check page: icon square, name, value.
+  // Red = strong signal, orange = some signal.
+  const FOUND = {
+    screen: ["blue", '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
+      "Screen time", () => fmtTime(screenMinutes)],
+    hooked: ["red", '<path d="M9 15l6-6M10 6l2-2a4 4 0 0 1 6 6l-2 2M14 18l-2 2a4 4 0 0 1-6-6l2-2"/>',
+      "Feeling hooked", (v) => `${v}/10`],
+    unlocks: ["green", '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
+      "Unlocks a day", (v) => String(v)],
+    notifs: ["red", '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+      "Notifications a day", (v) => String(v)],
+    bed: ["indigo", '<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>',
+      "Phone in bed at night", () => "Yes"],
+    scroll: ["orange", '<path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/>',
+      "Mindless scrolling", () => answers.scroll || "Often"],
+    sleep: ["teal", '<path d="M4 9h6l-6 7h6M14 4h6l-6 7h6"/>',
+      "Trouble sleeping", () => "Yes"],
+    stress: ["purple", '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+      "Anxious or stressed", () => "Yes"],
+    head: ["orange", '<circle cx="12" cy="12" r="8"/><path d="M9 10h.01M15 10h.01M9 16c2-1.5 4-1.5 6 0"/>',
+      "Headaches a week", () => answers.head || "Often"],
+    eyes: ["blue", '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+      "Dry or watery eyes", () => "Yes"],
+    heart: ["pink", '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/>',
+      "Racing heart", () => "Yes"],
+    prod: ["green", '<path d="M5 13l4 4 10-10"/>',
+      "Productivity", (v) => `${v}/10`],
   };
   const flagsEl = $("flags");
   assessment.factors
-    .filter((x) => x.points > 0 && FLAG_TEXT[x.id])
+    .filter((x) => x.points > 0 && FOUND[x.id])
     .slice(0, 5)
     .forEach((x) => {
-      const li = el("li", `flag ${x.share >= 0.6 ? "is-bad" : "is-warn"}`);
-      li.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
-      li.append(FLAG_TEXT[x.id](f[x.key]));
+      const [color, drawing, name, value] = FOUND[x.id];
+      const li = el("li", `found-row ${x.share >= 0.6 ? "is-bad" : "is-warn"}`);
+      li.innerHTML = `<span class="row-icon i-${color}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${drawing}</svg></span>`;
+      li.append(el("span", "found-name", name), el("span", "found-value", value(f[x.key])));
       flagsEl.appendChild(li);
     });
   if (!flagsEl.children.length) {
-    flagsEl.appendChild(el("li", "flag is-ok", "Nothing stands out. Nice."));
+    flagsEl.appendChild(el("li", "found-row is-ok", "Nothing stands out. Nice work."));
   }
 
   // ---------- biggest habit (for the story card and the backup plan) ----------

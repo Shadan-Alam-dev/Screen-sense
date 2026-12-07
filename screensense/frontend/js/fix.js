@@ -42,12 +42,22 @@
   const box = $("sliders");
   const inputs = {};
 
+  // small coloured icon squares, the same as on the check page
+  const ICON = {
+    screen: ["blue", '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>'],
+    unlocks: ["green", '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>'],
+    notifs: ["red", '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>'],
+    bed: ["indigo", '<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>'],
+  };
+  const icon = (id) => `<span class="mini-icon i-${ICON[id][0]}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICON[id][1]}</svg></span>`;
+
   SLIDERS.forEach((s) => {
     const max = Math.max(s.max, today[s.key]);
     const row = document.createElement("div");
     row.className = "slider";
     row.innerHTML = `
       <div class="slider-top">
+        ${icon(s.id)}
         <label for="s-${s.id}">${s.label}</label>
         <output id="o-${s.id}"></output>
       </div>
@@ -66,22 +76,20 @@
     });
   });
 
-  // phone in bed: two buttons, Yes / No
+  // phone in bed: an iOS-style on/off switch
   const bed = document.createElement("div");
   bed.className = "slider slider-switch";
   bed.innerHTML = `
+    ${icon("bed")}
     <span class="slider-label" id="bedLabel">Phone in bed at night</span>
-    <div class="switch" role="group" aria-labelledby="bedLabel">
-      <button type="button" data-v="1">Yes</button>
-      <button type="button" data-v="0">No</button>
-    </div>`;
+    <button type="button" class="ios-switch" role="switch" aria-labelledby="bedLabel"><span></span></button>`;
   box.appendChild(bed);
-  const bedButtons = [...bed.querySelectorAll("button")];
-  bedButtons.forEach((b) => b.addEventListener("click", () => {
-    picked["Dark/Bedtime Use"] = Number(b.dataset.v);
+  const bedSwitch = bed.querySelector(".ios-switch");
+  bedSwitch.addEventListener("click", () => {
+    picked["Dark/Bedtime Use"] = picked["Dark/Bedtime Use"] ? 0 : 1;
     paint();
     rescore();
-  }));
+  });
 
   // show the picked values: numbers, filled tracks, pressed buttons
   function paint() {
@@ -94,8 +102,7 @@
       out.textContent = changed ? `${s.show(today[s.key])} → ${s.show(picked[s.key])}` : s.show(picked[s.key]);
       out.classList.toggle("is-changed", changed);
     });
-    bedButtons.forEach((b) => b.setAttribute("aria-pressed",
-      String(Number(b.dataset.v) === picked["Dark/Bedtime Use"])));
+    bedSwitch.setAttribute("aria-checked", String(picked["Dark/Bedtime Use"] === 1));
   }
 
   // today's answers with the picked changes

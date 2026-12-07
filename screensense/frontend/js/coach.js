@@ -35,6 +35,11 @@
   const status = $("coachStatus");
   let online = false;
 
+  // Dr. Sense, the robot: "idle", "thinking" (waiting for Gemini) or
+  // "talking" (while an answer types out). report.css animates each.
+  const bot = $("bot");
+  const setBot = (state) => { if (bot) bot.dataset.state = state; };
+
   function setStatus(text, state) {
     status.lastChild.textContent = text;
     status.dataset.state = state; // "busy", "on" or "off" (colours the dot)
@@ -84,12 +89,13 @@
   // type an answer out word by word (instantly with "reduce motion")
   function typeOut(msg) {
     if (reduceMotion()) return;
+    setBot("talking");
     const parts = [...msg.querySelectorAll(msg.classList.contains("plan-card") ? ".plan-text" : "p, li")];
     const words = parts.map((n) => n.textContent.split(" "));
     parts.forEach((n) => { n.textContent = ""; });
     let part = 0, word = 0;
     const timer = setInterval(() => {
-      if (part >= parts.length) { clearInterval(timer); return; }
+      if (part >= parts.length) { clearInterval(timer); setBot("idle"); return; }
       parts[part].textContent = words[part].slice(0, ++word).join(" ");
       if (word >= words[part].length) { part++; word = 0; }
       if (word % 6 === 0 && !msg.classList.contains("plan-card")) log.scrollTop = log.scrollHeight;
@@ -101,6 +107,10 @@
     msg.append(el("span", "dots"), text);
     log.appendChild(msg);
     scrollDown();
+    setBot("thinking");
+    // when the waiting bubble goes, the robot stops thinking
+    const remove = msg.remove.bind(msg);
+    msg.remove = () => { remove(); setBot("idle"); };
     return msg;
   }
 
@@ -116,7 +126,7 @@
     let text = saved && saved.stamp === stamp ? saved.text : null;
 
     if (!text) {
-      const wait = thinking("Reading your result…");
+      const wait = thinking("Examining your report…");
       const reply = await postJSON("/api/coach", { question: SUMMARY_QUESTION, features }, 25000);
       wait.remove();
       if (!(reply.ok && reply.data.answer)) {
@@ -131,7 +141,7 @@
     msg.classList.add("coach-summary");
     log.appendChild(msg);
     typeOut(msg);
-    log.appendChild(el("p", "coach-hint", "Try a fix on the right, then let me turn it into your 7-day plan."));
+    log.appendChild(el("p", "coach-hint", "Try a fix on the right, then ask me for a 7-day plan."));
   }
 
   // ---------- 2. questions ----------
@@ -302,7 +312,7 @@
       log.appendChild(el("div", "coach-msg coach-msg-ai",
         "The AI coach is offline right now. You can still try fixes, and the plan will come from our rules."));
     } else {
-      setStatus("Reading your result", "busy");
+      setStatus("Examining your report", "busy");
       await summarize();
       setStatus("Online", "on");
     }

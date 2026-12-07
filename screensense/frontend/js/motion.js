@@ -102,10 +102,9 @@
   // ---------- 3. report intro ----------
 
   if (document.querySelector("main.report")) {
-    // the alert strip drops in, then the two panels rise
-    gsap.from(".alert", { autoAlpha: 0, y: -14, duration: 0.7, ease: "power3.out" });
-    gsap.from(".ai-panel, .fix-panel", {
-      autoAlpha: 0, y: 28, duration: 0.9, ease: "power3.out", stagger: 0.12, delay: 0.15,
+    // Dr. Sense's card and the fix panel rise in
+    gsap.from(".r-top, .doc-card, .fix-panel", {
+      autoAlpha: 0, y: 24, duration: 0.8, ease: "power3.out", stagger: 0.1,
     });
   }
 })();
