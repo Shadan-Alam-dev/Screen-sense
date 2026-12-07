@@ -192,7 +192,9 @@
     msg.classList.add("coach-summary");
     log.appendChild(msg);
     typeOut(msg);
-    log.appendChild(el("p", "coach-hint", "Try a fix on the left, then tap \"Make my 7-day plan\"."));
+    // the result card sits left of the chat on big screens, above it on small ones
+    const where = matchMedia("(min-width: 1100px)").matches ? "on the left" : "above";
+    log.appendChild(el("p", "coach-hint", `Try a fix ${where}, then tap "Make my 7-day plan".`));
   }
 
   // ---------- 2. questions ----------
