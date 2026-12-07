@@ -776,7 +776,7 @@ html[data-motion="reduced"] .ios-switch span { transition: none; }
 .result .slider-switch { min-height: 62px; }
 
 /* the chat: Dr. Sense floats at the top of his strip */
-.robot-spot { align-self: start; margin: 10px 0 0; }
+.robot-spot { align-self: start; margin: 36px 0 0; }   /* room above, so his head never touches the top while floating */
 
 /* quick questions wrap onto a second line instead of being cut off */
 .ai-input .coach-chips { flex-wrap: wrap; overflow: visible; }
