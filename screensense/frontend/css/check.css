@@ -54,56 +54,7 @@
 .exit-link:hover { border-color: var(--ink); }
 
 
-/* ---------- iOS colours and font, this page only ---------- */
-
-.page-check {
-  --bg: #F2F2F7;                       /* grey page */
-  --group: #FFFFFF;                    /* white lists */
-  --label: #000000;
-  --label-2: rgba(60, 60, 67, .6);     /* grey text */
-  --sep: rgba(60, 60, 67, .2);         /* thin lines between rows */
-  --fill: rgba(118, 118, 128, .12);    /* input and control backgrounds */
-  --seg-on: #FFFFFF;
-  --tint: #0F766E;                     /* our teal, as the iOS accent */
-  --red: #FF3B30;
-  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
-  background: var(--bg);
-  color: var(--label);
-  font-family: var(--font-body);
-}
-[data-theme="dark"] .page-check {
-  --bg: #000000;
-  --group: #1C1C1E;
-  --label: #FFFFFF;
-  --label-2: rgba(235, 235, 245, .6);
-  --sep: rgba(84, 84, 88, .65);
-  --fill: rgba(118, 118, 128, .24);
-  --seg-on: #636366;
-  --tint: #2BB3A3;
-  --red: #FF453A;
-}
-
-/* icon squares, like the Settings app */
-.row-icon, .mini-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  color: #fff;
-}
-.row-icon { width: 30px; height: 30px; border-radius: 7px; }
-.row-icon svg { width: 18px; height: 18px; }
-.mini-icon { width: 22px; height: 22px; border-radius: 6px; }
-.mini-icon svg { width: 13px; height: 13px; }
-.i-blue { background: #007AFF; }
-.i-indigo { background: #5856D6; }
-.i-green { background: #34C759; }
-.i-red { background: #FF3B30; }
-.i-gray { background: #8E8E93; }
-.i-orange { background: #FF9500; }
-.i-teal { background: #0F9D90; }
-.i-purple { background: #AF52DE; }
-.i-pink { background: #FF2D55; }
+/* iOS colours, font and icon squares: base.css (.page-ios) */
 
 /* ---------- title ---------- */
 
