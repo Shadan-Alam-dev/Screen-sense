@@ -132,6 +132,11 @@
 .bot.is-hidden { display: none; }
 .bot-lottie { width: 140px; aspect-ratio: 1; }
 .bot-lottie[hidden] { display: none; }
+/* the robot only fills the middle of its 800 × 800 picture: zoom in */
+.bot-lottie, .guide-bot { overflow: visible; }
+/* (!important: lottie puts its own transform on the svg) */
+.bot-lottie svg, .guide-bot > svg:not(.bot) { transform: scale(2) !important; }
+.bot.is-hidden ~ .bot-shadow { display: none; }
 .bot-shadow {
   width: 90px;
   height: 10px;
@@ -566,7 +571,7 @@
 /* the speech bubble above his head */
 .guide-bubble {
   position: absolute;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% + 24px);   /* above his (zoomed) head */
   left: 50%;
   width: 280px;
   padding: 12px 14px 10px;

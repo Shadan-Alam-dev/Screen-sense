@@ -121,7 +121,7 @@
       // and sits in his seat for the chat
       const box = card.getBoundingClientRect();
       const target = stop === "chat" ? seat.getBoundingClientRect()
-        : { left: box.left, width: box.width, top: box.bottom - SIZE - 16, height: SIZE };
+        : { left: box.left, width: box.width, top: box.bottom - SIZE - 34, height: SIZE };
       flyTo(guide, target, SIZE);
       guide.classList.toggle("is-seated", stop === "chat");
       await wait(900);                        // flying
