@@ -4,7 +4,7 @@
    result, "What I found" and the chat (iMessage style).
    Right: "Try a fix" with iOS sliders and a switch. */
 
-.report { padding: 28px 0 64px; }
+.report { padding: 28px 0 32px; }   /* no footer on this page */
 
 /* ---------- empty state ---------- */
 
@@ -916,8 +916,8 @@ html[data-motion="reduced"] .result .live { animation: none; }
 
 /* ---------- "Build your report" (empty state) ---------- */
 .report:has(#emptyState:not([hidden])) {
-  min-height: calc(100vh - 160px);
-  min-height: calc(100dvh - 160px);
+  min-height: calc(100vh - var(--header-h));
+  min-height: calc(100dvh - var(--header-h));
   display: flex; align-items: center;
 }
 .report:has(#emptyState:not([hidden])) #emptyWrap { width: 100%; }
