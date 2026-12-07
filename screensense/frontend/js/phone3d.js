@@ -395,8 +395,17 @@ export function createFlatPhones(makeScreens) {
     return { slot, ctx: c.getContext("2d"), screens: makeScreens(), name: null };
   });
 
+  // phones: 30 frames a second is plenty for these screens and halves the work
+  window.SS_LITE = true;
+
+  // the sunshine rays behind each phone, like the 3D phone on wide
+  // screens: drawn once as pictures, turned slowly by CSS (cheap)
+  const root = document.documentElement.style;
+  root.setProperty("--rays-light", `url(${raysCanvas("255, 150, 70", "255, 176, 96", 1.5).toDataURL()})`);
+  root.setProperty("--rays-dark", `url(${raysCanvas("255, 236, 190", "240, 205, 140", 1).toDataURL()})`);
   let last = performance.now();
   function frame(t) {
+    if (t - last < 30) { requestAnimationFrame(frame); return; }
     const dt = Math.min((t - last) / 1000, 0.05);
     last = t;
     phones.forEach((p) => {
@@ -421,6 +430,13 @@ export function createFlatPhones(makeScreens) {
 // light rays from the middle, fading out at the edge.
 // core / ray: "r, g, b" colours; power scales how strong they are
 function raysTexture(coreRgb, rayRgb, power) {
+  const tex = new THREE.CanvasTexture(raysCanvas(coreRgb, rayRgb, power));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// the same rays as a plain 2D picture (also used behind the flat phones)
+function raysCanvas(coreRgb, rayRgb, power) {
   const size = 512, c = document.createElement("canvas");
   c.width = c.height = size;
   const ctx = c.getContext("2d");
@@ -447,9 +463,7 @@ function raysTexture(coreRgb, rayRgb, power) {
   core.addColorStop(1, `rgba(${coreRgb}, 0)`);
   ctx.fillStyle = core;
   ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return c;
 }
 
 // the morning sun: bright white middle, warm rings, see-through edge

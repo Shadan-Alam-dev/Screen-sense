@@ -10,8 +10,8 @@
 // 4. Phones: the phone sticks at the top of "How it works" and the steps
 //    light up as they scroll past (no timer).
 
-import { createStagePhone, createFlatPhones } from "./phone3d.js?v=13";
-import { makeScreens } from "./phone-screens.js?v=14";
+import { createStagePhone, createFlatPhones } from "./phone3d.js?v=15";
+import { makeScreens } from "./phone-screens.js?v=15";
 
 const STEP_SECONDS = 6;
 // "reduce motion" (device setting or the header switch), read live
@@ -34,6 +34,9 @@ queue([...document.querySelector(".final-copy").children]);
 // Phones and tablets get a flat phone inside each box instead: the one
 // 3D phone flying between boxes left empty screens on small displays.
 const smallScreen = window.innerWidth <= 900;
+// switching between phone and laptop size (e.g. in DevTools): reload,
+// since the page picks the 3D or the flat phones when it opens
+matchMedia("(max-width: 900px)").addEventListener("change", () => location.reload());
 const stage = document.getElementById("phoneStage");
 if (smallScreen || !createStagePhone(stage, makeScreens())) {
   stage.remove();

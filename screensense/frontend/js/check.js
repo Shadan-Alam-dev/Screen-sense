@@ -141,6 +141,13 @@
     qWrap.appendChild(row);
   });
 
+  // "New check" on the report page opens check.html?new=1: start empty.
+  // Anything else (Back from the report, a refresh) keeps the answers.
+  if (new URLSearchParams(window.location.search).has("new")) {
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* storage off */ }
+    history.replaceState(null, "", "check.html");
+  }
+
   // restore draft
   const draft = loadDraft();
   Object.entries(draft.answers || {}).forEach(([id, val]) => {
@@ -591,8 +598,8 @@
       try { sessionStorage.removeItem(RESULT_KEY); } catch { /* ignore */ }
     }
 
-    // the report is ready, so the next "New check" starts empty
-    try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+    // the draft stays: going Back from the report shows the same answers
+    // (the "Start over" button clears them)
 
     window.location.href = "report.html?from=check";
   });

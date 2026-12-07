@@ -293,7 +293,7 @@ function feedScreen() {
     ctx.beginPath();
     ctx.rect(0, 96, W, H - 206);
     ctx.clip();
-    ctx.filter = `blur(${Math.min(3, pxPerSec / 180).toFixed(1)}px)`;
+    if (!window.SS_LITE) ctx.filter = `blur(${Math.min(3, pxPerSec / 180).toFixed(1)}px)`; // phones: no live blur
     const feedTop = 96 + 190 - scrollPos; // stories first, then posts
     stories(ctx, W, feedTop - 190);
     const first = Math.max(0, Math.floor((scrollPos - 190) / POST_H));

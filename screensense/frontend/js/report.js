@@ -23,11 +23,16 @@
     try { return JSON.parse(store.getItem(key)); } catch { return null; }
   }
 
-  // The report only shows right after a check (check.js opens report.html?from=check).
-  // Opening "My report" from the menu starts clean, with a button to build a new one.
+  // Right after a check (report.html?from=check): this tab's fresh result.
+  // "My report" from the menu: the last report saved on this device.
+  // Nothing saved yet: the "Build your report" screen.
   const fromCheck = new URLSearchParams(window.location.search).get("from") === "check";
-  const input = fromCheck ? readJSON(sessionStorage, INPUT_KEY) : null;
-  const result = fromCheck ? readJSON(sessionStorage, RESULT_KEY) : null;
+  let input = fromCheck ? readJSON(sessionStorage, INPUT_KEY) : null;
+  let result = fromCheck ? readJSON(sessionStorage, RESULT_KEY) : null;
+  if (!input) {
+    const last = readJSON(localStorage, LAST_KEY);
+    if (last && last.input) { input = last.input; result = last.result; }
+  }
 
   if (!input || !input.features) {
     $("emptyState").hidden = false;

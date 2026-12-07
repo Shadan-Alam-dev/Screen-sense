@@ -357,3 +357,36 @@ html.lenis, html.lenis body { height: auto; }
 /* flat phones (phones and tablets): a light 3D tilt that follows the
    scroll, set by js/landing3d.js */
 .phone-slot.is-flat canvas { transform-origin: 50% 50%; will-change: transform; }
+
+/* phones: the hero phone comes first, floating gently, with the words
+   and the button right under it */
+@media (max-width: 900px) {
+  .hero { padding-top: 12px; }
+  .hero-slot { order: -1; height: min(42svh, 380px); animation: hero-float 4.5s ease-in-out infinite; }
+  .hero-grid { gap: 18px; }
+  .hero-copy { gap: 20px; }
+}
+@keyframes hero-float { 50% { transform: translateY(-10px); } }
+
+/* flat phones: sunshine rays behind the phone (pictures from phone3d.js),
+   turning very slowly, like the 3D phone on wide screens */
+.phone-slot.is-flat { isolation: isolate; }
+.phone-slot.is-flat::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  height: 155%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: var(--rays-light) center / contain no-repeat;
+  opacity: 1;
+  pointer-events: none;
+  animation: rays-turn 120s linear infinite;
+}
+[data-theme="dark"] .phone-slot.is-flat::before { background-image: var(--rays-dark); opacity: .7; }
+@keyframes rays-turn { to { rotate: 360deg; } }
+@media (max-width: 900px) {
+  .hero, .how, .final { overflow-x: clip; }   /* the rays are wider than the screen */
+}

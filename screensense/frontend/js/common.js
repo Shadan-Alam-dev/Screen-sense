@@ -27,19 +27,23 @@
 
   // reduce motion switch: same idea, saved as "reduced" or "full"
   const MOTION_KEY = "screensense-motion";
+  // two switches: the header button (wide screens, "reduce motion" on/off)
+  // and the "Animations" item in the phone menu (on = full motion)
   const motionButton = document.getElementById("motionToggle");
+  const menuSwitches = [...document.querySelectorAll("[data-motion-switch]")];
   function showMotion(motion) {
     root.setAttribute("data-motion", motion);
     if (motionButton) motionButton.setAttribute("aria-checked", String(motion === "reduced"));
+    menuSwitches.forEach((s) => s.setAttribute("aria-checked", String(motion !== "reduced")));
   }
-  if (motionButton) {
-    showMotion(root.getAttribute("data-motion") || "full");
-    motionButton.addEventListener("click", () => {
-      const next = root.getAttribute("data-motion") === "reduced" ? "full" : "reduced";
-      showMotion(next);
-      try { localStorage.setItem(MOTION_KEY, next); } catch { /* storage off */ }
-    });
+  function flipMotion() {
+    const next = root.getAttribute("data-motion") === "reduced" ? "full" : "reduced";
+    showMotion(next);
+    try { localStorage.setItem(MOTION_KEY, next); } catch { /* storage off */ }
   }
+  showMotion(root.getAttribute("data-motion") || "full");
+  if (motionButton) motionButton.addEventListener("click", flipMotion);
+  menuSwitches.forEach((s) => s.addEventListener("click", flipMotion));
 
   // follow the device setting until the user picks one
   const deviceDark = window.matchMedia("(prefers-color-scheme: dark)");
@@ -82,6 +86,7 @@
   const reducedNow = () => document.documentElement.getAttribute("data-motion") === "reduced";
   function startSmooth() {
     if (smooth || reducedNow() || !window.Lenis) return;
+    if (matchMedia("(pointer: coarse)").matches) return; // touch: the phone's own scrolling is smoother
     const header = document.querySelector(".site-header");
     smooth = new window.Lenis({
       lerp: 0.085,              // lower = smoother and slower to settle
