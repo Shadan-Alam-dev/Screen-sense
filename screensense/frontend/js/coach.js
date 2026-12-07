@@ -38,7 +38,30 @@
   // Dr. Sense, the robot: "idle", "thinking" (waiting for Gemini) or
   // "talking" (while an answer types out). report.css animates each.
   const bot = $("bot");
-  const setBot = (state) => { if (bot) bot.dataset.state = state; };
+  let robotAnim = null; // the animated robot, once it has loaded
+  const setBot = (state) => {
+    if (bot) bot.dataset.state = state;
+    // the animated robot moves faster while thinking or talking
+    if (robotAnim) robotAnim.setSpeed(state === "thinking" ? 1.8 : state === "talking" ? 1.3 : 1);
+  };
+
+  // The animated robot: "RobotSaludando" by Gian Guatibonza on
+  // LottieFiles (free, Lottie Simple License), played with lottie-web
+  // (vendor/lottie_light.min.js). tour.js loads the file once
+  // (window.SSRobotData). If it's missing, the drawn robot stays.
+  const lottieBox = $("botLottie");
+  (window.SSRobotData || Promise.resolve(null)).then((animation) => {
+    if (!animation || !lottieBox || !bot) return;
+    robotAnim = window.lottie.loadAnimation({
+      container: lottieBox,
+      renderer: "svg",
+      loop: true,
+      autoplay: !reduceMotion(),
+      animationData: animation,
+    });
+    lottieBox.hidden = false;
+    bot.classList.add("is-hidden");
+  });
 
   function setStatus(text, state) {
     status.lastChild.textContent = text;
@@ -301,6 +324,8 @@
   // ---------- start ----------
 
   async function start() {
+    // let Dr. Sense finish his intro tour first (tour.js)
+    await (window.SSTour || Promise.resolve());
     let ready = false;
     try { ready = (await (await fetch("/api/coach")).json()).ready; } catch { /* server offline */ }
     online = Boolean(ready);

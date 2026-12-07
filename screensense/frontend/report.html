@@ -30,9 +30,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 
-  <link rel="stylesheet" href="css/base.css?v=16">
-  <link rel="stylesheet" href="css/report.css?v=16">
-  <link rel="stylesheet" href="css/coach.css?v=16">
+  <link rel="stylesheet" href="css/base.css?v=17">
+  <link rel="stylesheet" href="css/report.css?v=17">
+  <link rel="stylesheet" href="css/coach.css?v=17">
 </head>
 <body class="page-ios">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -98,6 +98,7 @@
           <p class="r-sub">Examined by ScreenSense AI · <span id="reportDate"></span></p>
         </div>
         <div class="r-actions">
+          <button type="button" class="link-btn" id="replayTour" hidden>Replay intro</button>
           <button type="button" class="icon-btn" id="pdfBtn" aria-label="Save as PDF" title="Save as PDF">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
           </button>
@@ -111,7 +112,7 @@
         <div class="steps">
 
           <!-- ===== 1. your result ===== -->
-          <section class="r-card result risk" aria-labelledby="resultTitle">
+          <section class="r-card result risk" aria-labelledby="resultTitle" data-lenis-prevent>
             <h2 class="step-title" id="resultTitle"><span class="step-num">1</span>Your result</h2>
             <p class="step-help">What our ML model found from your answers.</p>
             <p class="result-line">
@@ -123,7 +124,7 @@
           </section>
 
           <!-- ===== 2. try a fix ===== -->
-          <section class="r-card fix-panel" aria-labelledby="fixTitle">
+          <section class="r-card fix-panel" aria-labelledby="fixTitle" data-lenis-prevent>
             <h2 class="step-title" id="fixTitle"><span class="step-num">2</span>Try a fix</h2>
             <p class="step-help">Move a slider and see your risk change.</p>
 
@@ -158,8 +159,11 @@
 
           <div class="chat-body">
             <div class="bot-side">
-              <!-- Dr. Sense: a robot in a lab coat with a stethoscope.
+              <!-- Dr. Sense. The animated robot (assets/robot.json, from
+                   LottieFiles, free under the Lottie Simple License) plays here.
+                   If it can't load, the drawn robot below shows instead.
                    coach.js sets data-state: idle, thinking or talking -->
+              <div class="bot-lottie" id="botLottie" aria-hidden="true" hidden></div>
           <svg class="bot" id="bot" data-state="idle" viewBox="0 0 200 240" role="img" aria-label="Dr. Sense, the ScreenSense AI">
             <g class="bot-float">
               <!-- antenna -->
@@ -262,11 +266,13 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>
   <script src="vendor/lenis.min.js"></script>
-  <script src="js/common.js?v=16"></script>
-  <script src="js/motion.js?v=16"></script>
-  <script src="js/score.js?v=16"></script>
-  <script src="js/report.js?v=16"></script>
-  <script src="js/fix.js?v=16"></script>
-  <script src="js/coach.js?v=16"></script>
+  <script src="js/common.js?v=17"></script>
+  <script src="js/motion.js?v=17"></script>
+  <script src="js/score.js?v=17"></script>
+  <script src="js/report.js?v=17"></script>
+  <script src="vendor/lottie_light.min.js"></script>
+  <script src="js/fix.js?v=17"></script>
+  <script src="js/tour.js?v=17"></script>
+  <script src="js/coach.js?v=17"></script>
 </body>
 </html>
