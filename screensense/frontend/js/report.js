@@ -280,6 +280,39 @@
     } catch { /* sharing not available */ }
   });
 
+  // ---------- phones and tablets: Dr. Sense before "Try a fix" ----------
+  // Big screens: result and "Try a fix" on the left, Dr. Sense on the right.
+  // Small screens (one column): result → Dr. Sense → "Try a fix", so the
+  // chat isn't pushed far down. The same "Try a fix" block just moves into
+  // its own card under the chat (its sliders keep working).
+  const fixCol = document.querySelector(".fix-col");
+  const resultBody = fixCol && fixCol.parentElement;
+  const coachCard = $("coachCard");
+  if (fixCol && coachCard) {
+    const fixCard = document.createElement("section");
+    fixCard.className = "r-card fix-card";
+    fixCard.hidden = true;
+    coachCard.after(fixCard);
+    const oneColumn = matchMedia("(max-width: 1099px)");
+    // the "If you make these changes" box goes along, so it shows right
+    // above the sliders that change it
+    const live = $("live");
+    const liveHome = live && live.parentElement;
+    const place = () => {
+      if (oneColumn.matches) {
+        fixCard.appendChild(fixCol);
+        if (live) fixCol.querySelector(".fix-head").after(live);
+        fixCard.hidden = false;
+      } else {
+        resultBody.appendChild(fixCol);
+        if (live) liveHome.appendChild(live);
+        fixCard.hidden = true;
+      }
+    };
+    oneColumn.addEventListener("change", place);
+    place();
+  }
+
   $("sheetClose").addEventListener("click", closeSheet);
   sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });

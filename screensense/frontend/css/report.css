@@ -721,7 +721,7 @@ html[data-motion="reduced"] .ios-switch span { transition: none; }
 .result-big { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 0; }
 .result-big .result-pct { font-size: 44px; font-variant-numeric: tabular-nums; }
 .result-of { font-size: 15px; font-weight: 600; color: var(--label); line-height: 1.25; }
-.result .live {
+:is(.result, .fix-card) .live {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -733,11 +733,11 @@ html[data-motion="reduced"] .ios-switch span { transition: none; }
   border-radius: 10px;
   background: var(--fill);
 }
-.result .live-label { flex-basis: 100%; font-size: 12px; color: var(--label-2); }
-.result .live b { font-size: 22px; color: var(--lv); font-variant-numeric: tabular-nums; }
-.result .live-level { margin: 0; font-size: 13px; }
-.result .live[data-idle="true"] b { display: none; }
-.result .live[data-idle="true"] .live-level { color: var(--label-2); font-weight: 500; }
+:is(.result, .fix-card) .live-label { flex-basis: 100%; font-size: 12px; color: var(--label-2); }
+:is(.result, .fix-card) .live b { font-size: 22px; color: var(--lv); font-variant-numeric: tabular-nums; }
+:is(.result, .fix-card) .live-level { margin: 0; font-size: 13px; }
+:is(.result, .fix-card) .live[data-idle="true"] b { display: none; }
+:is(.result, .fix-card) .live[data-idle="true"] .live-level { color: var(--label-2); font-weight: 500; }
 
 .sub-title { margin: 16px 4px 8px; font-size: 13px; font-weight: 600; color: var(--label-2); }
 
@@ -762,18 +762,18 @@ html[data-motion="reduced"] .ios-switch span { transition: none; }
 .fix-head .sub-title { margin-bottom: 8px; }
 .fix-actions { margin: 8px 4px 0; gap: 14px; }
 .fix-actions .link-btn { font-size: 13px; }
-.result .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0; background: none; }
-.result .slider { padding: 10px 12px; border-radius: 10px; background: var(--fill); }
-.result .slider + .slider { border-top: 0; }
-.result .slider-top { font-size: 14px; margin-bottom: 14px; min-height: 22px; }
+:is(.result, .fix-card) .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0; background: none; }
+:is(.result, .fix-card) .slider { padding: 10px 12px; border-radius: 10px; background: var(--fill); }
+:is(.result, .fix-card) .slider + .slider { border-top: 0; }
+:is(.result, .fix-card) .slider-top { font-size: 14px; margin-bottom: 14px; min-height: 22px; }
 /* label and value always stay on one line, so the tile never changes
    height while you drag (that made the card jump up and down) */
-.result .slider-top label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.result .slider-top output { flex: none; white-space: nowrap; font-size: 13px; }
-.result .slider input[type="range"]:focus-visible { outline: none; }
-.result .slider input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 35%, transparent), 0 2px 6px rgba(0, 0, 0, .25); }
-.result .slider input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 35%, transparent); }
-.result .slider-switch { min-height: 62px; }
+:is(.result, .fix-card) .slider-top label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.result, .fix-card) .slider-top output { flex: none; white-space: nowrap; font-size: 13px; }
+:is(.result, .fix-card) .slider input[type="range"]:focus-visible { outline: none; }
+:is(.result, .fix-card) .slider input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 35%, transparent), 0 2px 6px rgba(0, 0, 0, .25); }
+:is(.result, .fix-card) .slider input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 35%, transparent); }
+:is(.result, .fix-card) .slider-switch { min-height: 62px; }
 
 /* the chat: Dr. Sense floats at the top of his strip */
 .robot-spot { align-self: start; margin: 36px 0 0; }   /* room above, so his head never touches the top while floating */
@@ -789,7 +789,7 @@ html[data-motion="reduced"] .ios-switch span { transition: none; }
 @media (max-width: 560px) {
   .result-top { grid-template-columns: 1fr; }
   .dial { max-width: 240px; margin: 0 auto; }
-  .result .found, .result .sliders { grid-template-columns: 1fr; }
+  .result .found, :is(.result, .fix-card) .sliders { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   /* phones: quick questions in one row that scrolls sideways */
@@ -839,7 +839,7 @@ html[data-motion="reduced"] .ios-switch span { transition: none; }
     align-items: start;
   }
   .result .found { grid-template-columns: 1fr; }
-  .result .sliders { grid-template-columns: 1fr; }
+  :is(.result, .fix-card) .sliders { grid-template-columns: 1fr; }
 
   /* Dr. Sense: a narrower strip for the robot so messages have room */
   .chat-side { grid-template-columns: 70px minmax(0, 1fr); }
@@ -890,10 +890,10 @@ html[data-motion="reduced"] .ios-switch span { transition: none; }
 
 /* "If you make these changes" shows only once a slider has moved;
    until then the result stands on its own */
-.result .live[data-idle="true"] { display: none; }
-.result .live:not([data-idle="true"]) { animation: live-in .35s cubic-bezier(.22, 1, .36, 1); }
+:is(.result, .fix-card) .live[data-idle="true"] { display: none; }
+:is(.result, .fix-card) .live:not([data-idle="true"]) { animation: live-in .35s cubic-bezier(.22, 1, .36, 1); }
 @keyframes live-in { from { opacity: 0; transform: translateY(-4px); } }
-html[data-motion="reduced"] .result .live { animation: none; }
+html[data-motion="reduced"] :is(.result, .fix-card) .live { animation: none; }
 
 /* report foot: answers left, new check right, heart warning on top */
 .report-foot { justify-content: space-between; align-items: flex-start; }
@@ -995,3 +995,8 @@ html[data-motion="reduced"] .result .live { animation: none; }
 @media (max-width: 560px) {
   .chat-side .ai-log { padding-left: 12px; }
 }
+
+/* phones and tablets: "Try a fix" in its own card under Dr. Sense (moved by report.js) */
+.fix-card .fix-col .sub-title { margin-top: 0; }
+.fix-card .fix-head { margin-bottom: 4px; }
+.fix-card .live { margin: 4px 0 10px; }

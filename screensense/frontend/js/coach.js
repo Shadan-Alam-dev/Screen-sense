@@ -197,8 +197,8 @@
     msg.classList.add("coach-summary");
     log.appendChild(msg);
     typeOut(msg);
-    // the result card sits left of the chat on big screens, above it on small ones
-    const where = matchMedia("(min-width: 1100px)").matches ? "on the left" : "above";
+    // "Try a fix" sits left of the chat on big screens, under it on small ones
+    const where = matchMedia("(min-width: 1100px)").matches ? "on the left" : "below";
     log.appendChild(el("p", "coach-hint", `Try a fix ${where}, then tap "Make my 7-day plan".`));
   }
 
