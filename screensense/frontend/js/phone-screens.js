@@ -249,7 +249,7 @@ function reportScreen() {
     ctx.fillStyle = C.card;
     roundRect(ctx, 30, y, W - 60, 300, 28);
     ctx.fill();
-    text(ctx, "Your 7-day challenge", 64, y + 62, `600 25px ${BODY}`, C.mint);
+    text(ctx, "Your 7-day plan", 64, y + 62, `600 25px ${BODY}`, C.mint);
     text(ctx, "Keep the phone out", 64, y + 116, `600 34px ${BODY}`, C.text);
     text(ctx, "of bed at night", 64, y + 158, `600 34px ${BODY}`, C.text);
     const box = (W - 60 - 68 - 6 * 12) / 7;

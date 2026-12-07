@@ -11,7 +11,7 @@
 //    light up as they scroll past (no timer).
 
 import { createStagePhone, createFlatPhones } from "./phone3d.js?v=13";
-import { makeScreens } from "./phone-screens.js?v=13";
+import { makeScreens } from "./phone-screens.js?v=14";
 
 const STEP_SECONDS = 6;
 // "reduce motion" (device setting or the header switch), read live
@@ -31,8 +31,11 @@ queue([...document.querySelector(".final-copy").children]);
 
 // ---------- 1. the phone ----------
 
+// Phones and tablets get a flat phone inside each box instead: the one
+// 3D phone flying between boxes left empty screens on small displays.
+const smallScreen = window.innerWidth <= 900;
 const stage = document.getElementById("phoneStage");
-if (!createStagePhone(stage, makeScreens())) {
+if (smallScreen || !createStagePhone(stage, makeScreens())) {
   stage.remove();
   createFlatPhones(makeScreens);
 }
