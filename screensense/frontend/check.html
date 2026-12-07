@@ -9,7 +9,7 @@
       var theme = null;
       try { theme = localStorage.getItem("screensense-theme"); } catch (e) {}
       if (theme !== "dark" && theme !== "light") {
-        theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        theme = "dark";   // dark by default; the sun/moon switch changes it
       }
       document.documentElement.setAttribute("data-theme", theme);
 
@@ -194,7 +194,7 @@
     </div>
   </main>
 
-  <script src="js/common.js?v=23"></script>
+  <script src="js/common.js?v=24"></script>
   <script src="js/ocr.js?v=22"></script>
   <script src="js/check.js?v=25"></script>
 </body>

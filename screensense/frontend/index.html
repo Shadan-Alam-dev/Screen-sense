@@ -9,7 +9,7 @@
       var theme = null;
       try { theme = localStorage.getItem("screensense-theme"); } catch (e) {}
       if (theme !== "dark" && theme !== "light") {
-        theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        theme = "dark";   // dark by default; the sun/moon switch changes it
       }
       document.documentElement.setAttribute("data-theme", theme);
 
@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 
   <link rel="stylesheet" href="css/base.css?v=26">
-  <link rel="stylesheet" href="css/landing.css?v=20">
+  <link rel="stylesheet" href="css/landing.css?v=22">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -60,7 +60,7 @@
 
       <nav class="main-nav" id="mainNav" aria-label="Main">
         <a href="#how">How it works</a>
-        <a href="report.html" class="nav-report" hidden>My report</a>
+        <a href="report.html" class="nav-report">My report</a>
         <button class="nav-motion" type="button" role="switch" aria-checked="true" data-motion-switch>
           <span>Animations</span><span class="nav-switch" aria-hidden="true"></span>
         </button>
@@ -210,8 +210,8 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>
   <script src="vendor/lenis.min.js"></script>
-  <script src="js/common.js?v=23"></script>
+  <script src="js/common.js?v=24"></script>
   <script src="js/motion.js?v=13"></script>
-  <script type="module" src="js/landing3d.js?v=19"></script>
+  <script type="module" src="js/landing3d.js?v=21"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
 // 4. Phones: the phone sticks at the top of "How it works" and the steps
 //    light up as they scroll past (no timer).
 
-import { createStagePhone, createFlatPhones } from "./phone3d.js?v=15";
+import { createStagePhone, createFlatPhones } from "./phone3d.js?v=16";
 import { makeScreens } from "./phone-screens.js?v=15";
 
 const STEP_SECONDS = 6;
@@ -51,6 +51,23 @@ const howSlot = document.getElementById("howSlot");
 
 let current = 0;
 let timer = null;
+const isPhone = () => window.innerWidth <= 900;
+const stepMs = () => (isPhone() ? 4500 : STEP_SECONDS * 1000);
+
+// phones: one step at a time under the phone, with three small bars
+// (like stories) that fill up while a step is showing. Tap a bar to jump.
+const bars = document.createElement("div");
+bars.className = "step-bars";
+bars.setAttribute("aria-hidden", "true");
+tabs.forEach((tab, i) => {
+  const bar = document.createElement("button");
+  bar.type = "button";
+  bar.tabIndex = -1;
+  bar.className = "step-bar";
+  bar.addEventListener("click", () => { showStep(i); startAuto(); });
+  bars.appendChild(bar);
+});
+list.after(bars);
 
 function showStep(index) {
   current = index;
@@ -61,41 +78,52 @@ function showStep(index) {
   });
   // the line pieces before the lit step turn teal
   tabs.forEach((tab, i) => tab.parentElement.classList.toggle("is-done", i < index));
+  tabs.forEach((tab, i) => tab.parentElement.classList.toggle("is-current", i === index));
+  [...bars.children].forEach((bar, i) => {
+    bar.classList.toggle("is-done", i < index);
+    bar.classList.remove("is-on");
+    if (i === index) { void bar.offsetWidth; bar.classList.add("is-on"); }  // restart the fill
+  });
+  bars.style.setProperty("--step-ms", `${stepMs()}ms`);
   howSlot.dataset.screen = tabs[index].dataset.screen;
 }
 
 function startAuto() {
   stopAuto();
   if (reduceMotion()) return; // reduce motion: only a tap changes the step
-  timer = setInterval(() => showStep((current + 1) % tabs.length), STEP_SECONDS * 1000);
+  bars.classList.toggle("is-paused", false);
+  timer = setInterval(() => showStep((current + 1) % tabs.length), stepMs());
 }
 
 function stopAuto() {
   clearInterval(timer);
   timer = null;
+  bars.classList.add("is-paused");
 }
 
 tabs.forEach((tab, i) => {
   tab.addEventListener("click", () => { showStep(i); startAuto(); });
-  tab.addEventListener("pointerenter", () => {
+  // hover (mouse only): a touch is a tap, handled by "click"
+  tab.addEventListener("pointerenter", (e) => {
+    if (e.pointerType !== "mouse") return;
     showStep(i);
     stopAuto();
   });
 });
-list.addEventListener("pointerleave", startAuto);
+list.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") startAuto(); });
 
 // only take turns while the section is on screen, starting from step 1
 new IntersectionObserver(([entry]) => {
   if (entry.isIntersecting) { showStep(0); startAuto(); }
   else stopAuto();
-}, { threshold: 0.4 }).observe(list);
+}, { threshold: 0.4 }).observe(isPhone() ? howSlot : list);
 
 
 // ---------- 3. smooth scrolling: now in common.js (all pages) ----------
 
 // ---------- 4. phones ----------
-// Phones use the same steps as wide screens: they take turns while the
-// section is on screen, and a tap shows a step straight away.
+// Phones: the phone and one step under it; the steps change by themselves
+// every 4.5 s while the phone is on screen (see "step-bars" above).
 
 // ---------- 5. flat phones: a light 3D tilt while scrolling ----------
 // Phones and tablets show flat phones. To keep the 3D feel of the wide

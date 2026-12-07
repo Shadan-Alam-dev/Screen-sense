@@ -45,13 +45,7 @@
   if (motionButton) motionButton.addEventListener("click", flipMotion);
   menuSwitches.forEach((s) => s.addEventListener("click", flipMotion));
 
-  // follow the device setting until the user picks one
-  const deviceDark = window.matchMedia("(prefers-color-scheme: dark)");
-  deviceDark.addEventListener("change", (e) => {
-    let saved = null;
-    try { saved = localStorage.getItem(THEME_KEY); } catch { /* storage off */ }
-    if (!saved) showTheme(e.matches ? "dark" : "light");
-  });
+  // (no following the device's light/dark setting: the site starts dark)
 
   // once a report exists, the landing page nav offers "My report"
   try {

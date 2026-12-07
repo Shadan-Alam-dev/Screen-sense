@@ -403,9 +403,14 @@ export function createFlatPhones(makeScreens) {
   const root = document.documentElement.style;
   root.setProperty("--rays-light", `url(${raysCanvas("255, 150, 70", "255, 176, 96", 1.5).toDataURL()})`);
   root.setProperty("--rays-dark", `url(${raysCanvas("255, 236, 190", "240, 205, 140", 1).toDataURL()})`);
+  // while the page is scrolling, the screens hold still: the phone's power
+  // goes to smooth scrolling (they carry on right after)
+  let scrolledAt = 0;
+  window.addEventListener("scroll", () => { scrolledAt = performance.now(); }, { passive: true });
+
   let last = performance.now();
   function frame(t) {
-    if (t - last < 30) { requestAnimationFrame(frame); return; }
+    if (t - last < 30 || t - scrolledAt < 140) { requestAnimationFrame(frame); return; }
     const dt = Math.min((t - last) / 1000, 0.05);
     last = t;
     phones.forEach((p) => {
@@ -413,12 +418,17 @@ export function createFlatPhones(makeScreens) {
       const r = p.slot.getBoundingClientRect();
       if (r.bottom < 0 || r.top > window.innerHeight) return; // off screen
       const name = p.slot.dataset.screen;
-      if (name !== p.name) {
+      const still = reduceMotion();
+      if (name !== p.name || still !== p.still) {
         p.name = name;
+        p.still = still;
+        p.drawn = false;
         p.screens[name].reset();
-        if (reduceMotion()) p.screens[name].still();
+        if (still) p.screens[name].still();
       }
-      p.screens[name].draw(p.ctx, 600, 1286, reduceMotion() ? 0 : dt);
+      if (still && p.drawn) return;        // reduce motion: one picture is enough
+      p.screens[name].draw(p.ctx, 600, 1286, still ? 0 : dt);
+      p.drawn = true;
     });
     requestAnimationFrame(frame);
   }

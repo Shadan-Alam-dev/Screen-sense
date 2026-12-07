@@ -9,7 +9,7 @@
       var theme = null;
       try { theme = localStorage.getItem("screensense-theme"); } catch (e) {}
       if (theme !== "dark" && theme !== "light") {
-        theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        theme = "dark";   // dark by default; the sun/moon switch changes it
       }
       document.documentElement.setAttribute("data-theme", theme);
 
@@ -329,7 +329,7 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>
   <script src="vendor/lenis.min.js"></script>
-  <script src="js/common.js?v=23"></script>
+  <script src="js/common.js?v=24"></script>
   <script src="js/motion.js?v=21"></script>
   <script src="js/score.js?v=21"></script>
   <script src="js/report.js?v=28"></script>
