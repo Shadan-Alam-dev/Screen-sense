@@ -47,10 +47,13 @@
 
   // The animated robot: "RobotSaludando" by Gian Guatibonza on
   // LottieFiles (free, Lottie Simple License), played with lottie-web
-  // (vendor/lottie_light.min.js). tour.js loads the file once
-  // (window.SSRobotData). If it's missing, the drawn robot stays.
+  // (vendor/lottie_light.min.js). If either is missing, the drawn
+  // robot stays.
   const lottieBox = $("botLottie");
-  (window.SSRobotData || Promise.resolve(null)).then((animation) => {
+  const robotFile = window.lottie
+    ? fetch("assets/robot.json").then((res) => (res.ok ? res.json() : null)).catch(() => null)
+    : Promise.resolve(null);
+  robotFile.then((animation) => {
     if (!animation || !lottieBox || !bot) return;
     robotAnim = window.lottie.loadAnimation({
       container: lottieBox,
@@ -63,9 +66,35 @@
     bot.classList.add("is-hidden");
   });
 
+  // every message gets the time in its corner, like WhatsApp
+  const timeNow = () => new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  new MutationObserver((changes) => {
+    changes.forEach((change) => change.addedNodes.forEach((node) => {
+      if (node.nodeType !== 1 || !node.classList.contains("coach-msg")) return;
+      if (node.classList.contains("coach-thinking") || node.querySelector(".msg-time")) return;
+      node.appendChild(el("span", "msg-time", timeNow()));
+    }));
+  }).observe(log, { childList: true });
+
   function setStatus(text, state) {
     status.lastChild.textContent = text;
     status.dataset.state = state; // "busy", "on" or "off" (colours the dot)
+  }
+
+  // the server tries Gemini up to 3 times (about 47 s at most),
+  // so the page waits a little longer than that before giving up
+  const WAIT_MS = 60000;
+  const BUSY_TEXT = "Dr. Sense could not answer right now.";
+
+  // a red bubble with a "Try again" button that repeats the question
+  function showError(text, retry) {
+    const msg = el("div", "coach-msg coach-msg-error", text + " ");
+    const again = el("button", "msg-retry", "Try again");
+    again.type = "button";
+    again.addEventListener("click", () => { msg.remove(); retry(); });
+    msg.appendChild(again);
+    log.appendChild(msg);
+    scrollDown();
   }
 
   async function postJSON(url, body, timeoutMs) {
@@ -150,11 +179,10 @@
 
     if (!text) {
       const wait = thinking("Examining your report…");
-      const reply = await postJSON("/api/coach", { question: SUMMARY_QUESTION, features }, 25000);
+      const reply = await postJSON("/api/coach", { question: SUMMARY_QUESTION, features }, WAIT_MS);
       wait.remove();
       if (!(reply.ok && reply.data.answer)) {
-        log.appendChild(el("div", "coach-msg coach-msg-error",
-          (reply.data && reply.data.error) || "The coach could not answer right now. Ask again in a moment."));
+        showError((reply.data && reply.data.error) || BUSY_TEXT, summarize);
         return;
       }
       text = reply.data.answer;
@@ -164,28 +192,28 @@
     msg.classList.add("coach-summary");
     log.appendChild(msg);
     typeOut(msg);
-    log.appendChild(el("p", "coach-hint", "Try a fix in step 2, then ask me for a 7-day plan."));
+    log.appendChild(el("p", "coach-hint", "Try a fix on the left, then tap \"Make my 7-day plan\"."));
   }
 
   // ---------- 2. questions ----------
 
-  async function ask(question) {
+  // again = true when "Try again" repeats it (no second user bubble)
+  async function ask(question, again = false) {
     question = question.trim();
     if (!question || !online) return;
-    log.appendChild(el("div", "coach-msg coach-msg-user", question));
+    if (!again) log.appendChild(el("div", "coach-msg coach-msg-user", question));
     const wait = thinking("Thinking…");
     field.value = "";
     askBtn.disabled = true;
 
-    const reply = await postJSON("/api/coach", { question, features }, 25000);
+    const reply = await postJSON("/api/coach", { question, features }, WAIT_MS);
     wait.remove();
     if (reply.ok && reply.data.answer) {
       const msg = answerNode(reply.data.answer);
       log.appendChild(msg);
       typeOut(msg);
     } else {
-      log.appendChild(el("div", "coach-msg coach-msg-error",
-        reply.data.error || "The coach could not answer right now. Try again."));
+      showError(reply.data.error || BUSY_TEXT, () => ask(question, true));
     }
     askBtn.disabled = false;
     scrollDown();
@@ -193,7 +221,7 @@
   }
 
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(field.value); });
-  document.querySelectorAll(".coach-chip").forEach((chip) => {
+  document.querySelectorAll(".coach-chip:not(#planBtn)").forEach((chip) => {
     chip.addEventListener("click", () => ask(chip.textContent));
   });
 
@@ -301,7 +329,7 @@
     setStatus("Writing your plan", "busy");
     if (goals.length) log.appendChild(el("div", "coach-msg coach-msg-user", `Make me a plan for: ${goals.join(", ")}`));
     const wait = thinking("Writing your 7-day plan…");
-    const reply = await postJSON("/api/plan", { features, target }, 30000);
+    const reply = await postJSON("/api/plan", { features, target }, WAIT_MS);
     wait.remove();
     planBtn.disabled = false;
     setStatus("Online", "on");

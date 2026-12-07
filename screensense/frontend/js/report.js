@@ -73,13 +73,14 @@
   document.querySelector(".risk").classList.add(`is-${level.id}`);
   $("riskLevel").textContent = level.name;
   $("riskPct").textContent = pct;
-  $("riskConf").textContent = "chance of high risk";
 
   const tag = $("sourceTag");
   if (fromModel) {
     tag.textContent = "ML model";
   } else {
     tag.textContent = "Estimate · model offline";
+    $("riskConf").textContent = "Worked out in your browser, because the model server did not answer. " +
+      "Under 40% is Low, 40–70% is Moderate, over 70% is High.";
     tag.classList.add("is-estimate");
     tag.title = "The prediction server didn't answer, so this was worked out in your browser with the same scoring rules.";
   }

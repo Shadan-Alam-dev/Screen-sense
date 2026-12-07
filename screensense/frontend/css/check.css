@@ -459,3 +459,166 @@ html[data-motion="reduced"] .rc-line.is-new { animation: none; }
   .progress-text span { overflow: hidden; text-overflow: ellipsis; }
   .check-header .motion-toggle { display: none; }   /* still on the other pages */
 }
+
+/* =========================================================
+   Dec 7 update
+   ========================================================= */
+
+/* ---------- top bar: Start over sits next to Exit ---------- */
+
+.restart-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line-2);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s;
+}
+.restart-btn[hidden] { display: none; }
+.restart-btn svg { transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); }
+.restart-btn:hover svg { transform: rotate(-120deg); }
+.restart-btn:hover,
+.exit-link:hover { background: var(--fill); }
+.restart-btn:active,
+.exit-link:active { transform: scale(.96); }
+.check-header .header-inner { gap: 16px; }
+.check-header .theme-toggle { margin-left: 8px; }
+
+@media (max-width: 820px) {
+  .restart-btn span { display: none; }
+  .restart-btn { width: 44px; padding: 0; justify-content: center; }
+}
+@media (max-width: 560px) {
+  .check-header .header-inner { gap: 8px; }
+  .check-header .theme-toggle { margin-left: 0; }
+}
+
+/* the page title is gone, so the steps start near the top */
+.check { padding-top: 8px; }
+
+/* ---------- big screens: the page fits the window ----------
+   Screen time (left) and Summary (right) stay still; only the
+   list of questions in the middle scrolls. */
+
+@media (min-width: 1280px) and (min-height: 640px) {
+  body.page-check {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .page-check .check { flex: 1; min-height: 0; padding: 18px 0 20px; }
+  .page-check .check-wrap { height: 100%; }
+  .page-check .check-grid { height: 100%; grid-template-rows: 100%; align-items: stretch; }
+
+  .check-inputs .group-block { display: flex; flex-direction: column; min-height: 0; }
+  .check-inputs .group-block .group-title,
+  .check-inputs .group-block:first-child .group-title { margin-top: 0; }
+
+  /* left: scrolls on its own only if the window is very short */
+  .check-inputs .group-block:first-child { overflow-y: auto; scrollbar-width: none; }
+  .check-inputs .group-block:first-child::-webkit-scrollbar { display: none; }
+
+  /* middle: the questions list scrolls inside its card */
+  .check-inputs .questions {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scroll-padding: 12px;
+  }
+
+  .summary-wrap { position: static; margin-top: 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+
+  /* a smaller screenshot tile so screen time fits without scrolling */
+  .drop-tile { padding: 16px 14px; gap: 4px; }
+  .drop-icon { width: 40px; height: 40px; border-radius: 11px; }
+  .drop-icon svg { width: 22px; height: 22px; }
+  .drop-title { font-size: 16px; }
+}
+
+/* ---------- answers that feel alive ---------- */
+
+/* the white "thumb" slides under the picked answer (check.js) */
+.seg { position: relative; isolation: isolate; }
+.seg-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 7px;
+  background: var(--seg-on);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform .4s cubic-bezier(.3, 1.25, .4, 1),
+    width .4s cubic-bezier(.3, 1.25, .4, 1),
+    opacity .2s;
+}
+.seg-thumb.is-on { opacity: 1; }
+.seg-opt { z-index: 1; }
+.seg-opt span { transition: background .2s, color .2s, transform .15s; }
+.seg-opt input:checked + span { background: transparent; box-shadow: none; }
+.seg-opt:hover span { background: rgba(118, 118, 128, .14); }
+.seg-opt:has(input:checked):hover span { background: transparent; }
+.seg-opt:active span { transform: scale(.93); }
+
+/* a row lights up softly under the pointer */
+.q, .field { transition: background .2s; }
+.q:hover, .field:hover { background: color-mix(in srgb, var(--fill) 60%, transparent); }
+
+/* the icon tilts on hover, pops when you answer, then shows a tick */
+.q .row-icon { position: relative; transition: transform .25s cubic-bezier(.3, 1.5, .5, 1); }
+.q:hover .row-icon { transform: scale(1.08) rotate(-5deg); }
+.q .row-icon::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #34C759 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center / 9px no-repeat;
+  box-shadow: 0 0 0 2px var(--group);
+  transform: scale(0);
+  transition: transform .35s cubic-bezier(.3, 1.6, .5, 1);
+}
+.q.is-answered .row-icon::after { transform: scale(1); }
+.q.is-pop .row-icon { animation: icon-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes icon-pop {
+  40% { transform: scale(1.22) rotate(-8deg); }
+  100% { transform: scale(1); }
+}
+
+html[data-motion="reduced"] .seg-thumb,
+html[data-motion="reduced"] .q .row-icon,
+html[data-motion="reduced"] .q .row-icon::after { transition: none; animation: none; }
+
+/* 1280–1439px: give the questions more room so 5-answer rows fit */
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .check-grid { grid-template-columns: minmax(310px, .8fr) minmax(0, 1.35fr) 300px; gap: 20px; }
+  .seg-opt span { padding: 6px 11px; font-size: 14px; }
+}
+
+/* smaller laptops: a tighter screen-time card so it fits without scrolling */
+@media (min-width: 1280px) and (max-width: 1439px), (min-width: 1280px) and (max-height: 820px) {
+  .drop-sub { display: none; }
+  .drop-tile { flex-direction: row; flex-wrap: wrap; justify-content: center; text-align: left; padding: 12px; gap: 8px 12px; }
+  .drop-title { margin: 0; flex: 1; min-width: 150px; font-size: 15px; }
+  .drop-btn { margin: 0; padding: 7px 14px; font-size: 14px; }
+  .fields .row { min-height: 44px; padding-top: 7px; padding-bottom: 7px; }
+  .fields .row-title { font-size: 15px; }
+  .fields .row-title em { font-size: 13px; }
+  .fields .unit-input input { width: 42px; }
+  .fields .unit-input.wide input { width: 56px; }
+}

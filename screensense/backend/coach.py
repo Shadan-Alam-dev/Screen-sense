@@ -10,7 +10,7 @@ Two jobs:
 
 Safety and cost rules:
   • the API key stays on the server (.env file or Railway Variables)
-  • each visitor (IP address) can ask 10 questions per hour
+  • each visitor (IP address) can ask 20 questions per hour
   • the whole site can ask 200 questions per day
   • without a key, /api/coach says so and the page hides the coach
 """
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import httpx
 
-PER_VISITOR_PER_HOUR = 10
+PER_VISITOR_PER_HOUR = 20
 SITE_PER_DAY = 200
 MAX_QUESTION_CHARS = 300
 
@@ -135,19 +135,59 @@ class CoachError(Exception):
         self.message = message
 
 
-def call_gemini(prompt, max_words_tokens=400):
+# if our model is busy or missing, this one is tried instead
+BACKUP_MODEL = "gemini-flash-lite-latest"
+
+
+def ask_model(model, prompt, max_words_tokens):
+    """One request to one Gemini model. Returns its text ('' if none)."""
     url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
-           f"{model_name()}:generateContent")
+           f"{model}:generateContent")
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.6, "maxOutputTokens": max_words_tokens},
+        # newer Gemini models "think" before they write, and the thinking
+        # uses the same token budget. With a small budget the thinking
+        # can use it all and the answer comes back empty, so we leave
+        # extra room. (The prompt itself keeps the answer short.)
+        "generationConfig": {"temperature": 0.6,
+                             "maxOutputTokens": max_words_tokens + 2000},
     }
-    # httpx brings its own certificates, so HTTPS also works on macOS Python
-    response = httpx.post(url, json=body, timeout=20,
+    # httpx brings its own certificates, so HTTPS also works on macOS
+    response = httpx.post(url, json=body, timeout=15,
                           headers={"x-goog-api-key": api_key()})
     response.raise_for_status()
-    parts = response.json()["candidates"][0]["content"]["parts"]
-    return "".join(part.get("text", "") for part in parts).strip()
+
+    # read the text safely: a reply can come back without any text
+    candidate = (response.json().get("candidates") or [{}])[0]
+    parts = candidate.get("content", {}).get("parts", [])
+    text = "".join(part.get("text", "") for part in parts
+                   if not part.get("thought")).strip()
+    if not text:
+        print("Gemini gave no text. finishReason:", candidate.get("finishReason"))
+    return text
+
+
+def call_gemini(prompt, max_words_tokens=400):
+    """Ask our model; if it is busy, ask it once more, then the backup.
+
+    The three tries take at most about 47 seconds, and the page waits
+    60 seconds, so the page never gives up before the server does.
+    """
+    tries = [model_name(), model_name(), BACKUP_MODEL]
+    for number, model in enumerate(tries, start=1):
+        try:
+            text = ask_model(model, prompt, max_words_tokens)
+            if text or number == len(tries):
+                return text
+        except (httpx.TimeoutException, httpx.HTTPStatusError) as error:
+            code = getattr(getattr(error, "response", None), "status_code", None)
+            # 400/401/403: the key or the request is wrong; 429: out of quota.
+            # Trying again won't help, so stop now.
+            if code in (400, 401, 403, 429) or number == len(tries):
+                raise
+            print(f"Gemini ({model}) failed with {code or 'timeout'}, trying again")
+        time.sleep(1)
+    return ""
 
 
 def send_prompt(prompt, send=None, max_tokens=400):
@@ -159,10 +199,10 @@ def send_prompt(prompt, send=None, max_tokens=400):
         print("Gemini error:", error.response.status_code, error.response.text[:300])
         if error.response.status_code == 429:
             raise CoachError(429, "The coach has reached today's free limit. Try again tomorrow.")
-        raise CoachError(502, "The coach could not answer right now. Try again.")
+        raise CoachError(502, "Dr. Sense could not answer right now.")
     except Exception as error:
         print("Gemini error:", repr(error))
-        raise CoachError(502, "The coach could not answer right now. Try again.")
+        raise CoachError(502, "Dr. Sense could not answer right now.")
     if not answer:
         raise CoachError(502, "The coach could not answer that. Try asking differently.")
     return answer

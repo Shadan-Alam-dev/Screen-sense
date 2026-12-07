@@ -148,8 +148,65 @@
     if (r) r.checked = true;
   });
   Object.entries(draft.numbers || {}).forEach(([k, v]) => { if (inputs[k]) inputs[k].value = v; });
-  const restoredDraft =
-    Object.keys(draft.answers || {}).length + Object.keys(draft.numbers || {}).length > 0;
+
+  // ---------- 2. how the answers feel ----------
+  // A white "thumb" slides under the picked answer, like on an iPhone.
+  // An answered question's icon pops and gets a small tick, phones give
+  // a tiny buzz, and the list moves on to the next unanswered question.
+
+  QUESTIONS.forEach((q) => {
+    const thumb = document.createElement("span");
+    thumb.className = "seg-thumb";
+    thumb.setAttribute("aria-hidden", "true");
+    $(`q-${q.id}`).querySelector(".seg").prepend(thumb);
+  });
+
+  // move a question's thumb under its picked answer
+  function placeThumb(seg) {
+    const thumb = seg.querySelector(".seg-thumb");
+    const picked = seg.querySelector("input:checked");
+    if (!picked) { thumb.classList.remove("is-on"); return; }
+    const box = picked.parentNode;            // the picked answer's label
+    const firstTime = !thumb.classList.contains("is-on");
+    if (firstTime) thumb.style.transition = "none";   // appear, don't slide
+    thumb.style.width = `${box.offsetWidth}px`;
+    thumb.style.height = `${box.offsetHeight}px`;
+    thumb.style.transform = `translate(${box.offsetLeft}px, ${box.offsetTop}px)`;
+    thumb.classList.add("is-on");
+    if (firstTime) { void thumb.offsetWidth; thumb.style.transition = ""; }
+  }
+
+  // every question: thumb in place, tick on the icon if answered
+  function showAnswers() {
+    QUESTIONS.forEach((q) => {
+      const row = $(`q-${q.id}`);
+      row.classList.toggle("is-answered", !!row.querySelector("input:checked"));
+      placeThumb(row.querySelector(".seg"));
+    });
+  }
+
+  // sizes change when fonts load or the window is resized
+  new ResizeObserver(showAnswers).observe(qWrap);
+
+  qWrap.addEventListener("change", (e) => {
+    const row = e.target.closest(".q");
+    if (!row) return;
+    const wasAnswered = row.classList.contains("is-answered");
+    showAnswers();
+
+    row.classList.remove("is-pop");
+    void row.offsetWidth;                     // restart the pop animation
+    row.classList.add("is-pop");
+    if (navigator.vibrate) navigator.vibrate(8);   // Android only
+
+    // first answer to this question: bring the next open one into view
+    if (!wasAnswered) {
+      const next = [...qWrap.querySelectorAll(".q:not(.is-answered)")]
+        .find((r) => r.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING);
+      const calm = document.documentElement.dataset.motion === "reduced";
+      if (next) setTimeout(() => next.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }), 220);
+    }
+  });
 
   // ---------- 3. progress ----------
 
@@ -189,14 +246,16 @@
       if (done) fs.classList.remove("is-missing");
     });
 
-    $("progressLabel").textContent = `${answered} of ${QUESTIONS.length} answered`;
+    // the top bar says which step you're on
+    $("progressLabel").textContent = !numbersDone ? "Step 1 of 2 · Your screen time"
+      : answered < QUESTIONS.length ? `Step 2 of 2 · ${answered} of ${QUESTIONS.length} answered`
+        : "All done · get your report";
 
-    // "Start over" shows whenever anything is filled in
+    showAnswers();
+
+    // "Start over" (top bar) shows whenever anything is filled in
     const anythingFilled = answered > 0 || Object.values(inputs).some((el) => el.value !== "");
-    $("draftNote").hidden = !anythingFilled;
-    const badge = $("numbersBadge");
-    badge.textContent = numbersDone ? "Phone numbers: done" : "Phone numbers: not yet";
-    badge.classList.toggle("is-done", numbersDone);
+    $("startOver").hidden = !anythingFilled;
 
     // the 3 required numbers count as one step, the 10 questions as the rest
     const pct = Math.round(((answered + (numbersDone ? 1 : 0)) / (QUESTIONS.length + 1)) * 100);
@@ -357,19 +416,14 @@
     previewUrl = null;
     setStatus("", null);
 
-    $("draftText").textContent = "Your answers from last time are filled in.";
     updateProgress();
+    qWrap.scrollTo({ top: 0 });
     window.scrollTo({ top: 0, behavior: "smooth" });
     inputs.screenH.focus({ preventScroll: true });
   }
 
   $("startOver").addEventListener("click", startOver);
 
-  // text changes after the first edit: it's no longer "from last time"
-  if (!restoredDraft) $("draftText").textContent = "Want to clear everything?";
-  form.addEventListener("input", () => {
-    $("draftText").textContent = "Want to clear everything?";
-  }, { once: true });
 
   // ---------- 5. the summary ----------
   // Every answer adds one line: icon, name, value. A new line slides in.

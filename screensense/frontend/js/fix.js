@@ -26,11 +26,11 @@
   // ---------- the habits you can change ----------
 
   const SLIDERS = [
-    { key: "Screen Time (hrs)", id: "screen", label: "Screen time a day", min: 0, max: 14, step: 0.5,
+    { key: "Screen Time (hrs)", id: "screen", label: "Screen time", min: 0, max: 14, step: 0.5,
       show: hoursText },
-    { key: "Unlocks", id: "unlocks", label: "Unlocks a day", min: 0, max: 300, step: 5,
+    { key: "Unlocks", id: "unlocks", label: "Unlocks", min: 0, max: 300, step: 5,
       show: (v) => String(v) },
-    { key: "Notifications", id: "notifs", label: "Notifications a day", min: 0, max: 500, step: 10,
+    { key: "Notifications", id: "notifs", label: "Notifications", min: 0, max: 500, step: 10,
       show: (v) => String(v) },
   ];
 
@@ -149,21 +149,85 @@
 
   const LEVEL_WORD = { low: "Low risk", moderate: "Moderate risk", high: "High risk" };
 
+  // ---------- the dial ----------
+  // 41 small ticks from 0% (left) to 100% (right). Each tick's colour
+  // comes from the colour stops below, so it fades green → yellow →
+  // orange → red. Ticks up to the needle light up.
+
+  const STOPS = [[0, [52, 199, 89]], [0.4, [255, 204, 0]], [0.7, [255, 149, 0]], [0.85, [255, 59, 48]], [1, [215, 38, 45]]];
+  function colourAt(p) {
+    for (let i = 1; i < STOPS.length; i++) {
+      const [p1, c1] = STOPS[i - 1];
+      const [p2, c2] = STOPS[i];
+      if (p <= p2) {
+        const t = (p - p1) / (p2 - p1);
+        const mix = c1.map((v, k) => Math.round(v + (c2[k] - v) * t));
+        return `rgb(${mix.join(",")})`;
+      }
+    }
+    return "rgb(215,38,45)";
+  }
+
+  // a point on the dial: p from 0 to 1, r = distance from the centre
+  const CX = 110, CY = 112;
+  const pointAt = (p, r) => {
+    const angle = Math.PI * (1 - p);
+    return [CX + r * Math.cos(angle), CY - r * Math.sin(angle)];
+  };
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  const tickBox = $("dialTicks");
+  const ticks = [];
+  for (let i = 0; i <= 40; i++) {
+    const p = i / 40;
+    const big = p === 0.4 || p === 0.7;        // the Low/Moderate/High borders
+    const [x1, y1] = pointAt(p, big ? 76 : 84);
+    const [x2, y2] = pointAt(p, 100);
+    const tick = document.createElementNS(svgNS, "line");
+    tick.setAttribute("x1", x1.toFixed(1)); tick.setAttribute("y1", y1.toFixed(1));
+    tick.setAttribute("x2", x2.toFixed(1)); tick.setAttribute("y2", y2.toFixed(1));
+    tick.setAttribute("class", big ? "dial-tick is-big" : "dial-tick");
+    tick.style.stroke = colourAt(p);
+    tickBox.appendChild(tick);
+    ticks.push({ p, tick });
+  }
+  // the border numbers inside the dial
+  [[0.4, "40"], [0.7, "70"]].forEach(([p, text]) => {
+    const [x, y] = pointAt(p, 64);
+    const label = document.createElementNS(svgNS, "text");
+    label.setAttribute("x", x.toFixed(1)); label.setAttribute("y", (y + 4).toFixed(1));
+    label.setAttribute("class", "dial-num");
+    label.textContent = text;
+    tickBox.parentNode.insertBefore(label, tickBox);
+  });
+
+  // the needle points at a chance from 0 (left) to 1 (right);
+  // the small triangle on top stays at today's risk
+  const turn = (p) => `rotate(${(p - 0.5) * 180}deg)`;
+  $("dialToday").style.transform = turn(now);
+
+  function lightTicks(p) {
+    ticks.forEach((t) => t.tick.classList.toggle("is-on", t.p <= p + 0.001));
+  }
+
   function showScore() {
-    $("liveNow").textContent = pct(now);
     $("liveAfter").textContent = pct(after);
-    $("markNow").style.left = `${now * 100}%`;
-    $("markAfter").style.left = `${after * 100}%`;
+    $("dialNeedle").style.transform = turn(after);
+    lightTicks(after);
 
     const level = Score.levelFor(after).id;
     const live = $("live");
     live.dataset.level = level;
+    live.dataset.idle = String(!changed());
     const drop = Math.round((now - after) * 100);
+    const points = (n) => `${n} ${n === 1 ? "point" : "points"}`;
+    const sameLevel = level === Score.levelFor(now).id;
+    const levelText = `${sameLevel ? "still" : "now"} ${LEVEL_WORD[level]}`;
     $("liveLevel").textContent = !changed()
-      ? "Move a slider to try a change."
-      : drop > 0 ? `${LEVEL_WORD[level]} · ${drop} points lower`
-        : drop < 0 ? `${LEVEL_WORD[level]} · ${-drop} points higher`
-          : `${LEVEL_WORD[level]} · no change`;
+      ? "Move a slider below to see how your risk changes."
+      : drop > 0 ? `${points(drop)} lower, ${levelText}`
+        : drop < 0 ? `${points(-drop)} higher, ${levelText}`
+          : `no change, ${levelText}`;
   }
 
   function changed() {

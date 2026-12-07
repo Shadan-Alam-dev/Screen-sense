@@ -118,34 +118,58 @@
   height: calc(100vh - var(--header-h) - 32px);
   min-height: 520px;
 }
-.chat-body {
+.chat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.chat-head .ai-badge { margin-left: 2px; }
+/* the chat box, like WhatsApp: a soft patterned wall.
+   Left strip: Dr. Sense. Right: the messages. Bottom: the question box.
+     ┌────────┬──────────────────────┐
+     │        │ his message          │
+     │ robot  │          your message│
+     ├────────┴──────────────────────┤
+     │ chips + question box          │
+     └───────────────────────────────┘ */
+.chat-side {
+  --wall: #EFEAE2;
   flex: 1;
-  min-height: 0;
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
-  gap: 10px;
+  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle, rgba(0, 0, 0, .05) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    var(--wall);
 }
-.bot-side { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px; text-align: center; }
-.chat-side { display: flex; flex-direction: column; min-height: 0; border-radius: 14px; background: var(--fill); }
+[data-theme="dark"] .chat-side { --wall: #0B141A; background:
+  radial-gradient(circle, rgba(255, 255, 255, .04) 1px, transparent 1.5px) 0 0 / 18px 18px, var(--wall); }
+
+/* Dr. Sense stays in his strip, at the bottom, floating gently */
+.robot-spot {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  justify-self: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 6px;
+  pointer-events: none;
+}
+.robot-hover { width: 100%; height: 100%; display: grid; place-items: center; animation: robot-hover 3s ease-in-out infinite; }
+@keyframes robot-hover { 50% { transform: translateY(-8px); } }
+.robot-spot .bot { width: 76px; }
+.robot-spot .bot-lottie { width: 96px; }
+.chat-side .ai-log { grid-column: 2; grid-row: 1; }
+.chat-side .ai-input { grid-column: 1 / -1; grid-row: 2; }
 
 .bot { width: 120px; height: auto; overflow: visible; }
 .bot.is-hidden { display: none; }
-.bot-lottie { width: 140px; aspect-ratio: 1; }
+.bot-lottie { aspect-ratio: 1; }
 .bot-lottie[hidden] { display: none; }
 /* the robot only fills the middle of its 800 × 800 picture: zoom in */
-.bot-lottie, .guide-bot { overflow: visible; }
+.bot-lottie { overflow: visible; }
 /* (!important: lottie puts its own transform on the svg) */
-.bot-lottie svg, .guide-bot > svg:not(.bot) { transform: scale(2) !important; }
-.bot.is-hidden ~ .bot-shadow { display: none; }
-.bot-shadow {
-  width: 90px;
-  height: 10px;
-  margin-top: -4px;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, .12);
-  filter: blur(3px);
-  animation: bot-shadow 3.2s ease-in-out infinite;
-}
+.bot-lottie svg { transform: scale(2) !important; }
 .bot-light { fill: var(--tint); }
 .bot-eye, .bot-mouth { fill: #5EEAD4; }
 .bot-eye, .bot-mouth, .bot-eyes { transform-box: fill-box; transform-origin: center; }
@@ -154,7 +178,6 @@
 .bot-float { animation: bot-float 3.2s ease-in-out infinite; }
 .bot-eye { animation: bot-blink 4.5s infinite; }
 @keyframes bot-float { 50% { transform: translateY(-6px); } }
-@keyframes bot-shadow { 50% { transform: scaleX(.85); opacity: .7; } }
 @keyframes bot-blink { 0%, 44%, 50%, 100% { transform: scaleY(1); } 47% { transform: scaleY(.1); } }
 
 /* thinking: eyes look around, the antenna light pulses */
@@ -167,7 +190,6 @@
 .bot[data-state="talking"] .bot-mouth { animation: bot-talk .22s ease-in-out infinite alternate; }
 @keyframes bot-talk { to { transform: scale(.7, 2.6); } }
 
-.doc-name { margin: 8px 0 0; display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 700; }
 .ai-badge {
   padding: 2px 8px;
   border-radius: 6px;
@@ -213,48 +235,83 @@
 .found-row.is-warn .found-value { color: #FF9500; }
 .found-row.is-ok { display: block; color: var(--label-2); }
 
-/* ---------- the chat (iMessage style) ---------- */
+/* ---------- the messages (WhatsApp style) ---------- */
 
 .ai-log {
   position: relative;          /* so the plan can scroll to its top */
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  flex: 1;
+  gap: 6px;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 14px 10px;
+  padding: 14px 14px 10px 0;
   overscroll-behavior: contain;
 }
 .ai-log .coach-msg {
-  max-width: 82%;
-  padding: 9px 14px;
-  border-radius: 18px;
-  font-size: 16px;
+  position: relative;
+  max-width: 88%;
+  padding: 7px 10px 18px;
+  border-radius: 10px;
+  font-size: 15.5px;
   line-height: 1.4;
+  box-shadow: 0 1px .5px rgba(11, 20, 26, .13);
 }
+/* his messages: white, on the left, with a little tail pointing at him */
 .ai-log .coach-msg-ai {
   align-self: flex-start;
-  background: #E9E9EB;
-  color: #000;
-  border-bottom-left-radius: 6px;
+  background: #FFFFFF;
+  color: #111B21;
+  border-top-left-radius: 0;
 }
-[data-theme="dark"] .ai-log .coach-msg-ai { background: #2C2C2E; color: #fff; }
-.ai-log .coach-msg-ai { background: var(--group); }
+.ai-log .coach-msg-ai::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -8px;
+  border-top: 10px solid #FFFFFF;
+  border-left: 8px solid transparent;
+}
+/* your messages: green, on the right */
 .ai-log .coach-msg-user {
   align-self: flex-end;
-  background: var(--tint);
-  color: #fff;
-  border-bottom-right-radius: 6px;
+  background: #D9FDD3;
+  color: #111B21;
+  border-top-right-radius: 0;
 }
+.ai-log .coach-msg-user::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -8px;
+  border-top: 10px solid #D9FDD3;
+  border-right: 8px solid transparent;
+}
+[data-theme="dark"] .ai-log .coach-msg-ai { background: #202C33; color: #E9EDEF; }
+[data-theme="dark"] .ai-log .coach-msg-ai::before { border-top-color: #202C33; }
+[data-theme="dark"] .ai-log .coach-msg-user { background: #005C4B; color: #E9EDEF; }
+[data-theme="dark"] .ai-log .coach-msg-user::before { border-top-color: #005C4B; }
 .ai-log .coach-msg-error { align-self: flex-start; }
+/* the time in the corner of each message */
+.msg-time { position: absolute; right: 8px; bottom: 3px; font-size: 11px; color: rgba(17, 27, 33, .5); }
+[data-theme="dark"] .msg-time { color: rgba(233, 237, 239, .5); }
+.ai-log .coach-thinking { padding-bottom: 7px; }
 /* Dr. Sense's first words: a bigger bubble */
-.ai-log .coach-summary { max-width: 92%; font-size: 17px; }
-.coach-summary .coach-list { list-style: none; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .7); }
-[data-theme="dark"] .coach-summary .coach-list { background: rgba(255, 255, 255, .06); }
+.ai-log .coach-summary { font-size: 16.5px; }
+.coach-summary .coach-list { list-style: none; margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--tint) 10%, transparent); }
 .coach-summary .coach-list li { margin: 0; font-size: 15px; }
 .coach-summary .coach-list li::before { content: "This week: "; font-weight: 700; color: var(--tint); }
-.coach-hint { align-self: flex-start; margin: 2px 4px; font-size: 13px; color: var(--label-2); }
+/* a small grey note in the middle, like WhatsApp's info notes */
+.coach-hint {
+  align-self: center;
+  margin: 4px 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .85);
+  font-size: 12.5px;
+  color: #54656F;
+  text-align: center;
+}
+[data-theme="dark"] .coach-hint { background: #182229; color: #8696A0; }
 .coach-thinking { display: inline-flex; align-items: center; gap: 10px; color: var(--label-2) !important; }
 .coach-thinking .dots {
   width: 22px;
@@ -267,7 +324,7 @@
 /* the 7-day plan: a Reminders-style checklist */
 .ai-log .plan-card {
   align-self: stretch;
-  max-width: 100%;
+  max-width: none;
   margin-top: 4px;
   padding: 14px 16px;
   border-radius: 16px;
@@ -318,10 +375,14 @@
 .plan-progress { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--tint); }
 .plan-by { margin: 4px 0 0; font-size: 12px; color: var(--label-2); }
 
-/* the question box, like the Messages app */
-.ai-input { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px; }
+/* the question box: a bar along the bottom, like WhatsApp */
+.ai-input { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; background: rgba(240, 242, 245, .92); }
+[data-theme="dark"] .ai-input { background: #202C33; }
 .ai-input.is-off { opacity: .55; pointer-events: none; }
-.ai-input .coach-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* the quick questions sit in one row that scrolls sideways */
+.ai-input .coach-chips { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.ai-input .coach-chips::-webkit-scrollbar { display: none; }
+.ai-input .coach-chip { flex: none; white-space: nowrap; }
 .ai-input .coach-chip {
   padding: 7px 13px;
   border: 0;
@@ -544,71 +605,6 @@
 
 
 /* =========================================================
-   the intro tour (js/tour.js): Dr. Sense flies to each card
-   ========================================================= */
-
-/* a card's content stays hidden until Dr. Sense reaches it */
-.r-card > * { transition: opacity .6s ease, filter .6s ease; }
-.r-card.is-veiled > :not(.step-title) { opacity: 0; filter: blur(6px); pointer-events: none; }
-.is-touring .bot-side .bot,
-.is-touring .bot-side .bot-lottie { visibility: hidden; }
-
-.guide {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 50;
-  width: 130px;
-  opacity: 0;
-  pointer-events: none;
-  transition: transform .9s cubic-bezier(.45, 0, .2, 1), opacity .35s ease;
-}
-.guide.is-on { opacity: 1; }
-.guide-bot { width: 130px; aspect-ratio: 1; display: grid; place-items: center; }
-.guide-bot svg { width: 100%; height: 100%; }
-.guide-bot .bot { width: 104px; }
-
-/* the speech bubble above his head */
-.guide-bubble {
-  position: absolute;
-  bottom: calc(100% + 24px);   /* above his (zoomed) head */
-  left: 50%;
-  width: 280px;
-  padding: 12px 14px 10px;
-  border-radius: 16px;
-  background: var(--group);
-  color: var(--label);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
-  transform: translateX(-50%);
-  pointer-events: auto;
-}
-.guide-bubble::after {        /* the little tail pointing at him */
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  border: 8px solid transparent;
-  border-top-color: var(--group);
-  transform: translateX(-50%);
-}
-.guide-text { margin: 0; min-height: 44px; font-size: 15px; line-height: 1.45; }
-.guide-skip {
-  display: block;
-  margin: 6px 0 0 auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--label-2);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-.guide-skip:hover { color: var(--tint); }
-/* in his seat beside the chat, the bubble goes to the right */
-.guide.is-seated .guide-bubble { bottom: auto; top: 0; left: calc(100% + 8px); transform: none; }
-.guide.is-seated .guide-bubble::after { top: 22px; left: -16px; border-top-color: transparent; border-right-color: var(--group); transform: none; }
-
-/* =========================================================
    big screens: the 3 steps side by side, filling the screen,
    so the whole report fits without scrolling the page.
    Each card scrolls on its own if its content is taller.
@@ -630,9 +626,6 @@
   .steps { display: contents; }
   .r-card { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .chat-card { position: static; height: auto; min-height: 0; overflow: hidden; }
-  .chat-body { grid-template-columns: 120px minmax(0, 1fr); }
-  .bot { width: 104px; }
-  .bot-lottie { width: 116px; }
 
   /* tighter spacing so each card fits */
   .step-help { margin-bottom: 10px; }
@@ -654,12 +647,6 @@
   /* one column: 1, 2, 3 in order */
   .workspace { grid-template-columns: 1fr; }
   .chat-card { position: static; height: 78vh; min-height: 480px; }
-  .chat-body { display: flex; flex-direction: column; }
-  .bot-side { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 4px; text-align: left; }
-  .bot { width: 52px; }
-  .bot-lottie { width: 64px; }
-  .bot-shadow { display: none; }
-  .doc-name { margin: 0; }
 }
 @media (max-width: 560px) {
   .report { padding-top: 18px; }
@@ -667,11 +654,16 @@
   .step-help, .fix-panel .step-help { margin-left: 4px; }
   .result-pct { font-size: 34px; }
   .ai-log .coach-msg { max-width: 92%; }
+  /* a smaller strip for Dr. Sense on phones */
+  .chat-side { grid-template-columns: 72px minmax(0, 1fr); }
+  .robot-spot { width: 68px; height: 68px; }
+  .robot-spot .bot { width: 56px; }
+  .robot-spot .bot-lottie { width: 68px; }
 }
 
 /* "reduce motion": the robot stands still */
 html[data-motion="reduced"] .bot *,
-html[data-motion="reduced"] .bot-shadow,
+html[data-motion="reduced"] .robot-hover,
 html[data-motion="reduced"] .ai-status .ai-dot { animation: none !important; }
 html[data-motion="reduced"] .meter-mark,
 html[data-motion="reduced"] .ios-switch span { transition: none; }
@@ -689,3 +681,135 @@ html[data-motion="reduced"] .ios-switch span { transition: none; }
   .bot * { animation: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* =========================================================
+   Two cards: 1. your result (dial + what we found + try a fix)
+              2. ask Dr. Sense how to improve (the chat)
+   (these rules come last, so they win over the older ones above)
+   ========================================================= */
+
+.result-top {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+/* the dial: a gauge of ticks in a recessed groove, with a metal needle */
+.dial { --groove-top: #D5D5DB; --groove-bottom: #FAFAFC; --rim: rgba(255, 255, 255, .9); --tick-off: .16; }
+[data-theme="dark"] .dial { --groove-top: #050506; --groove-bottom: #2C2C2E; --rim: rgba(255, 255, 255, .08); --tick-off: .22; }
+.dial svg { display: block; width: 100%; height: auto; overflow: visible; }
+.groove-top { stop-color: var(--groove-top); }
+.groove-bottom { stop-color: var(--groove-bottom); }
+.dial-groove { fill: none; stroke: url(#dialGroove); stroke-width: 30; stroke-linecap: round; }
+.dial-rim { fill: none; stroke: var(--rim); stroke-width: 1; }
+.dial-tick { stroke-width: 3.2; stroke-linecap: round; opacity: var(--tick-off); transition: opacity .35s ease; }
+.dial-tick.is-big { stroke-width: 3.6; }
+.dial-tick.is-on { opacity: 1; }
+.dial-num { font-size: 10px; font-weight: 600; fill: var(--label-2); text-anchor: middle; }
+.dial-today,
+.dial-needle {
+  transform-box: view-box;
+  transform-origin: 110px 112px;      /* turns around the dial's centre */
+  transform: rotate(-90deg);
+  transition: transform .7s cubic-bezier(.22, 1, .36, 1);
+}
+.dial-today { fill: var(--label-2); }
+.needle-body { fill: var(--label); }
+.needle-dot { fill: var(--risk, #FF3B30); }
+.dial-labels { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--label-2); }
+
+.result-read .result-line { margin: 0; gap: 8px; }
+.result-big { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 0; }
+.result-big .result-pct { font-size: 44px; font-variant-numeric: tabular-nums; }
+.result-of { font-size: 15px; font-weight: 600; color: var(--label); line-height: 1.25; }
+.result-ref { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--label-2); }
+.result .live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  margin: 12px 0 0;
+  min-height: 70px;          /* same height before and after a change */
+  align-content: center;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--fill);
+}
+.result .live-label { flex-basis: 100%; font-size: 12px; color: var(--label-2); }
+.result .live b { font-size: 22px; color: var(--lv); font-variant-numeric: tabular-nums; }
+.result .live-level { margin: 0; font-size: 13px; }
+.result .live[data-idle="true"] b { display: none; }
+.result .live[data-idle="true"] .live-level { color: var(--label-2); font-weight: 500; }
+
+.sub-title { margin: 16px 4px 8px; font-size: 13px; font-weight: 600; color: var(--label-2); }
+
+/* what we found: small tiles, two per row */
+.result .found { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: none; border-radius: 0; }
+.result .found-row {
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--fill);
+  font-size: 14px;
+}
+.result .found-row + .found-row::before { display: none; }
+.result .found-row .row-icon { width: 26px; height: 26px; border-radius: 6px; }
+.result .found-row .row-icon svg { width: 15px; height: 15px; }
+.result .found-row.is-ok { grid-column: 1 / -1; }
+
+/* try a fix: four small tiles, two per row */
+.fix-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fix-head .sub-title { margin-bottom: 8px; }
+.fix-actions { margin: 8px 4px 0; gap: 14px; }
+.fix-actions .link-btn { font-size: 13px; }
+.result .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0; background: none; }
+.result .slider { padding: 10px 12px; border-radius: 10px; background: var(--fill); }
+.result .slider + .slider { border-top: 0; }
+.result .slider-top { font-size: 14px; margin-bottom: 14px; min-height: 22px; }
+/* label and value always stay on one line, so the tile never changes
+   height while you drag (that made the card jump up and down) */
+.result .slider-top label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result .slider-top output { flex: none; white-space: nowrap; font-size: 13px; }
+.result .slider input[type="range"]:focus-visible { outline: none; }
+.result .slider input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 35%, transparent), 0 2px 6px rgba(0, 0, 0, .25); }
+.result .slider input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tint) 35%, transparent); }
+.result .slider-switch { min-height: 62px; }
+
+/* the chat: Dr. Sense floats at the top of his strip */
+.robot-spot { align-self: start; margin: 10px 0 0; }
+
+/* quick questions wrap onto a second line instead of being cut off */
+.ai-input .coach-chips { flex-wrap: wrap; overflow: visible; }
+.ai-input .coach-chip.chip-plan { background: var(--tint); color: #fff; font-weight: 600; }
+.ai-input .coach-chip.chip-plan:disabled { opacity: .6; }
+
+@media (min-width: 1100px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+}
+@media (max-width: 560px) {
+  .result-top { grid-template-columns: 1fr; }
+  .dial { max-width: 240px; margin: 0 auto; }
+  .result .found, .result .sliders { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  /* phones: quick questions in one row that scrolls sideways */
+  .ai-input .coach-chips { flex-wrap: nowrap; overflow-x: auto; }
+}
+
+/* "Try again" inside a red error bubble in the chat */
+.msg-retry {
+  margin-left: 6px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .9);
+  color: #B42318;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.msg-retry:hover { background: #fff; }
