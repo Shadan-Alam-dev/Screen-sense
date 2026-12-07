@@ -19,8 +19,8 @@
 
   // Each answer maps to the number the model was trained on.
   // `feature` is the exact column name the model expects.
-  // `short` is the name on the receipt; `risky` lists the answers
-  // (by position) that get a "!" on the receipt.
+  // `short` is a short name for the answer; `risky` lists the answers
+  // (by position) that count as a flagged habit.
   const QUESTIONS = [
     { id: "age", feature: "Age Group", text: "Your age group", short: "Age group", risky: [],
       options: [["Under 13", 0], ["13–18", 1], ["19–25", 2], ["26–40", 3], ["41–60", 4]] },
@@ -320,6 +320,24 @@
     field.querySelector(".field-tag").hidden = false;
   }
 
+  // empties the boxes an earlier screenshot filled (typed numbers stay)
+  function clearAuto() {
+    const boxes = {
+      screen: [inputs.screenH, inputs.screenM],
+      avg: [inputs.avgH, inputs.avgM],
+      unlocks: [inputs.unlocks],
+      notifs: [inputs.notifs],
+    };
+    Object.entries(boxes).forEach(([name, els]) => {
+      const field = form.querySelector(`.field[data-field="${name}"]`);
+      if (!field || !field.classList.contains("is-auto")) return;
+      els.forEach((el) => { el.value = ""; });
+      field.classList.remove("is-auto");
+      const tag = field.querySelector(".field-tag");
+      if (tag) tag.hidden = true;
+    });
+  }
+
   function fillTime(hEl, mEl, minutes) {
     hEl.value = Math.floor(minutes / 60);
     mEl.value = minutes % 60;
@@ -350,18 +368,27 @@
         bar.style.width = `${Math.max(4, Math.round(p * 100))}%`;
       });
       barWrap.hidden = true;
+      clearAuto();
+
+      if (!r.valid) {
+        setStatus("This doesn't look like a screen time screenshot. Upload your Digital Wellbeing (Android) or Screen Time (iPhone) screen, or type the numbers below.", "warn");
+        updateProgress();
+        saveDraft();
+        return;
+      }
 
       if (r.screenMin !== null) { fillTime(inputs.screenH, inputs.screenM, r.screenMin); markAuto("screen"); }
       if (r.avgMin !== null) { fillTime(inputs.avgH, inputs.avgM, r.avgMin); markAuto("avg"); }
       if (r.unlocks !== null) { inputs.unlocks.value = r.unlocks; markAuto("unlocks"); }
       if (r.notifs !== null) { inputs.notifs.value = r.notifs; markAuto("notifs"); }
 
+      const screenName = r.source === "iphone" ? "Screen Time" : "Digital Wellbeing";
       if (r.found === 0) {
         setStatus("Couldn't find the numbers. Please type them below.", "warn");
       } else if (r.found === 4) {
-        setStatus("Found all 4 numbers. Give them a quick check.", "ok");
+        setStatus(`${screenName} screenshot: found all 4 numbers. Give them a quick check.`, "ok");
       } else {
-        setStatus(`Found ${r.found} of 4 numbers. Type the rest below.`, "ok");
+        setStatus(`${screenName} screenshot: found ${r.found} of 4 numbers. Type the rest below.`, "ok");
       }
     } catch (err) {
       barWrap.hidden = true;
@@ -425,74 +452,33 @@
   $("startOver").addEventListener("click", startOver);
 
 
-  // ---------- 5. the summary ----------
-  // Every answer adds one line: icon, name, value. A new line slides in.
-  // Tap a line to jump back to that question.
+  // ---------- 5. the "Get my report" bar ----------
+  // Under both steps: how many of the 13 are answered, how many habits
+  // look risky, and the button (dimmed until everything is filled in).
 
   const receipt = $("receipt");
-  const rcPhone = $("rcPhone");
-  const rcFeel = $("rcFeel");
-  const printed = new Set(); // lines already in the summary
 
-  $("rcDate").textContent = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-
-  const timeText = (min) => `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, "0")}m`;
-
-  // the lines that should be on the receipt right now
+  // the answers given so far, each marked risky or not
   function receiptLines() {
     const nums = numbersState();
     const avg = minutesFrom(inputs.avgH, inputs.avgM);
     const phone = [];
-    if (nums.screen) phone.push({ key: "screen", name: "Screen time", value: timeText(nums.screen), risky: nums.screen >= 240 });
-    if (avg) phone.push({ key: "avg", name: "Daily average", value: timeText(avg), risky: avg >= 240 });
-    if (nums.unlocks !== null) phone.push({ key: "unlocks", name: "Unlocks", value: String(nums.unlocks), risky: nums.unlocks >= 60 });
-    if (nums.notifs !== null) phone.push({ key: "notifs", name: "Notifications", value: String(nums.notifs), risky: nums.notifs >= 100 });
+    if (nums.screen) phone.push({ key: "screen", risky: nums.screen >= 240 });
+    if (avg) phone.push({ key: "avg", risky: avg >= 240 });
+    if (nums.unlocks !== null) phone.push({ key: "unlocks", risky: nums.unlocks >= 60 });
+    if (nums.notifs !== null) phone.push({ key: "notifs", risky: nums.notifs >= 100 });
 
     const feel = [];
     QUESTIONS.forEach((q) => {
       const picked = form.querySelector(`input[name="${q.id}"]:checked`);
       if (!picked) return;
-      const index = Number(picked.value);
-      feel.push({ key: q.id, name: q.short, value: q.options[index][0], risky: q.risky.includes(index) });
+      feel.push({ key: q.id, risky: q.risky.includes(Number(picked.value)) });
     });
     return { phone, feel };
   }
 
-  function lineNode(line) {
-    const li = document.createElement("li");
-    li.className = "rc-line" + (line.risky ? " is-risky" : "");
-    li.dataset.key = line.key;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.innerHTML = '<span class="rc-name"></span><span class="rc-value"></span>';
-    btn.prepend(iconNode(line.key, "mini-icon"));
-    btn.querySelector(".rc-name").textContent = line.name;
-    btn.querySelector(".rc-value").textContent = line.value;
-    btn.setAttribute("aria-label", `${line.name}: ${line.value}${line.risky ? ", flagged" : ""}. Change it`);
-    btn.addEventListener("click", () => jumpTo(line.key));
-    li.appendChild(btn);
-    if (!printed.has(line.key)) li.classList.add("is-new"); // slides in
-    return li;
-  }
-
-  function fillList(list, lines, emptyText) {
-    list.replaceChildren(...lines.map(lineNode));
-    if (!lines.length) {
-      const li = document.createElement("li");
-      li.className = "rc-empty";
-      li.textContent = emptyText;
-      list.appendChild(li);
-    }
-  }
-
   function printReceipt() {
     const { phone, feel } = receiptLines();
-    fillList(rcPhone, phone, "Your numbers will show here");
-    fillList(rcFeel, feel, "Your answers will show here");
-
-    printed.clear();
-    [...phone, ...feel].forEach((l) => printed.add(l.key));
-
     const required = phone.filter((l) => l.key !== "avg").length + feel.length;
     const flagged = [...phone, ...feel].filter((l) => l.risky).length;
     $("rcItems").textContent = `${required}/${QUESTIONS.length + 3}`;
@@ -501,17 +487,6 @@
 
     const done = required === QUESTIONS.length + 3;
     receipt.classList.toggle("is-complete", done);
-  }
-
-  // tap a receipt line: go back to that question or number
-  function jumpTo(key) {
-    const target = $(`q-${key}`) || form.querySelector(`.field[data-field="${key}"]`);
-    if (!target) return;
-    target.scrollIntoView({ behavior: "smooth", block: "center" });
-    target.classList.add("is-flash");
-    setTimeout(() => target.classList.remove("is-flash"), 1200);
-    const focusable = target.querySelector("input:checked, input");
-    if (focusable) setTimeout(() => focusable.focus({ preventScroll: true }), 350);
   }
 
   // ---------- 4. submit ----------

@@ -74,16 +74,9 @@
   $("riskLevel").textContent = level.name;
   $("riskPct").textContent = pct;
 
-  const tag = $("sourceTag");
-  if (fromModel) {
-    tag.textContent = "ML model";
-  } else {
-    tag.textContent = "Estimate · model offline";
-    $("riskConf").textContent = "Worked out in your browser, because the model server did not answer. " +
-      "Under 40% is Low, 40–70% is Moderate, over 70% is High.";
-    tag.classList.add("is-estimate");
-    tag.title = "The prediction server didn't answer, so this was worked out in your browser with the same scoring rules.";
-  }
+  // where the number came from (the model, or the in-browser rules when
+  // the server is down) stays behind the scenes: the visitor sees one result
+  if (!fromModel) console.info("ScreenSense: prediction server offline, scored in the browser.");
 
   // "What I found": the habits and symptoms behind the result, worst
   // first, as rows like the check page: icon square, name, value.
@@ -181,8 +174,9 @@
   if (f["Cardiovascular"] === 1) {
     const d = $("disclaimer");
     d.textContent = "";
-    d.append(el("strong", "", "You mentioned a racing heart or chest discomfort. Please see a doctor about it. "),
-      "ScreenSense gives guidance, not a medical diagnosis.");
+    d.append(el("strong", "", "You mentioned a racing heart or chest discomfort."),
+      " Please see a doctor about it.");
+    d.hidden = false;
   }
 
   // ---------- remember this report (for Today and later visits) ----------

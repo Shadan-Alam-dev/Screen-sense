@@ -30,8 +30,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 
-  <link rel="stylesheet" href="css/base.css?v=21">
-  <link rel="stylesheet" href="css/report.css?v=21">
+  <link rel="stylesheet" href="css/base.css?v=22">
+  <link rel="stylesheet" href="css/report.css?v=25">
   <link rel="stylesheet" href="css/coach.css?v=21">
 </head>
 <body class="page-ios">
@@ -95,7 +95,7 @@
       <div class="r-top">
         <div>
           <h1 class="r-title">Your report</h1>
-          <p class="r-sub">Examined by ScreenSense AI · <span id="reportDate"></span></p>
+          <p class="r-sub">Checked on <span id="reportDate"></span></p>
         </div>
         <div class="r-actions">
           <button type="button" class="icon-btn" id="pdfBtn" aria-label="Save as PDF" title="Save as PDF">
@@ -112,7 +112,6 @@
         <!-- ===== 1. your result + try a fix (one card) ===== -->
         <section class="r-card result risk" aria-labelledby="resultTitle" data-lenis-prevent>
           <h2 class="step-title" id="resultTitle"><span class="step-num">1</span>Your result</h2>
-          <p class="step-help">What our ML model found from your answers.</p>
 
           <div class="result-top">
             <!-- the dial: a gauge of small ticks from green (Low) to red
@@ -154,14 +153,11 @@
             <div class="result-read">
               <p class="result-line">
                 <span class="risk-pill" id="riskLevel">…</span>
-                <span class="source-tag" id="sourceTag">ML model</span>
               </p>
               <p class="result-big">
                 <span class="result-pct" id="riskPct"></span>
                 <span class="result-of">chance you are in the high-risk group</span>
               </p>
-              <p class="result-ref" id="riskConf">Our SVM model learned from 120 real survey answers.
-                Under 40% is Low, 40–70% is Moderate, over 70% is High.</p>
               <p class="live" id="live" aria-live="polite" data-idle="true">
                 <span class="live-label">If you make these changes</span>
                 <b id="liveAfter">–</b>
@@ -170,9 +166,13 @@
             </div>
           </div>
 
+          <div class="result-body">
+          <div class="found-col">
           <p class="sub-title">What we found</p>
           <ul class="found" id="flags" aria-label="Habits and symptoms behind this result"></ul>
+          </div>
 
+          <div class="fix-col">
           <div class="fix-head">
             <p class="sub-title">Try a fix (per day)</p>
             <div class="fix-actions">
@@ -181,6 +181,8 @@
             </div>
           </div>
           <div class="sliders" id="sliders"><!-- js/fix.js --></div>
+          </div>
+          </div>
         </section>
 
         <!-- ===== 3. ask Dr. Sense: the whole card is a chat, like WhatsApp =====
@@ -189,10 +191,10 @@
              on the right. -->
         <section class="r-card chat-card" id="coachCard" aria-labelledby="coachTitle">
           <div class="chat-head">
-            <h2 class="step-title" id="coachTitle"><span class="step-num">2</span>Ask Dr. Sense how to improve <span class="ai-badge">AI</span></h2>
+            <h2 class="step-title" id="coachTitle"><span class="step-num">2</span>Ask Dr. Sense <span class="ai-badge">AI</span></h2>
             <p class="ai-status" id="coachStatus"><span class="ai-dot"></span>Examining your report</p>
           </div>
-          <p class="step-help">Our AI doctor explains your result and guides you to better phone habits.</p>
+          <p class="step-help">Your AI guide to better phone habits.</p>
 
           <div class="chat-side">
             <!-- Dr. Sense. The animated robot (assets/robot.json, from
@@ -259,17 +261,17 @@
               </form>
             </div>
           </div>
-          <p class="coach-note">Dr. Sense uses our ML model for your risk and Google Gemini for its words. It can be wrong and is not a real doctor.</p>
+          <p class="coach-note">Dr. Sense is an AI guide. It can be wrong and is not a real doctor.</p>
         </section>
       </div>
 
       <!-- ===== small print ===== -->
       <div class="report-foot">
         <details class="r-answers">
-          <summary>See your answers <span class="inputs-sub">The 14 inputs the model saw</span></summary>
+          <summary>See your answers <span class="inputs-sub">Everything you told us</span></summary>
           <div class="inputs-grid" id="inputsGrid"></div>
         </details>
-        <p class="disclaimer" id="disclaimer">ScreenSense gives guidance, not a medical diagnosis.</p>
+        <p class="disclaimer" id="disclaimer" hidden></p>
         <a class="link-btn" href="check.html">Take a new check</a>
       </div>
     </div>
@@ -294,7 +296,13 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span class="footer-brand">ScreenSense</span>
+      <a class="footer-brand" href="index.html" aria-label="ScreenSense home">
+        <svg width="20" height="20" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="11" fill="none" stroke="#E4E1D8" stroke-width="4"/>
+          <path d="M14 3A11 11 0 0 1 24.5 17" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        ScreenSense
+      </a>
       <p class="footer-note">Guidance, not a medical diagnosis. Your screenshot never leaves your device.</p>
     </div>
   </footer>
@@ -305,7 +313,7 @@
   <script src="js/common.js?v=21"></script>
   <script src="js/motion.js?v=21"></script>
   <script src="js/score.js?v=21"></script>
-  <script src="js/report.js?v=21"></script>
+  <script src="js/report.js?v=23"></script>
   <script src="vendor/lottie_light.min.js"></script>
   <script src="js/fix.js?v=21"></script>
   <script src="js/coach.js?v=21"></script>

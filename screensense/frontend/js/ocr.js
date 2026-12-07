@@ -6,6 +6,8 @@
 // ScreenSenseOCR.read(file, onProgress) → Promise<{
 //   screenMin, avgMin, unlocks, notifs   (numbers, or null when not found)
 //   found                                 (how many of the 4 were found)
+//   valid                                 (false: not a screen time screenshot)
+//   source                                ("android", "iphone" or null)
 // }>
 // ScreenSenseOCR.parse(text) does the same from plain text (used for testing).
 
@@ -67,12 +69,65 @@
     return null;
   }
 
+  // ---------- is this really a screen time screenshot? ----------
+  // Android Digital Wellbeing and iPhone Screen Time always show some of
+  // these words. A random photo, document or chat almost never shows two.
+
+  const SIGNS = {
+    android: [
+      /digital\s*well\s*-?\s*being/,
+      /\bunlocks?\b/,
+      /\bdashboard\b/,
+      /app\s*timers?/,
+      /focus\s*mode/,
+      /bedtime\s*mode/,
+      /wind\s*down/,
+      /parental\s*controls?/,
+    ],
+    iphone: [
+      /daily\s*average/,
+      /\bpick-?\s*ups?\b/,
+      /first\s*pick-?\s*up/,
+      /most\s*used/,
+      /see\s*all\s*(?:app|activity)/,
+      /app\s*&?\s*website\s*activity/,
+      /\bdowntime\b/,
+      /app\s*limits?/,
+      /communication\s*limits?/,
+      /updated\s*today/,
+    ],
+    both: [
+      /screen\s*time/,
+      /notifications?\b/,
+    ],
+  };
+
+  function detectScreen(lower) {
+    const count = (list) => list.filter((re) => re.test(lower)).length;
+    const android = count(SIGNS.android);
+    const iphone = count(SIGNS.iphone);
+    const both = count(SIGNS.both);
+    // "Digital Wellbeing" on its own is enough; otherwise two signs are needed
+    const strong = /digital\s*well\s*-?\s*being/.test(lower);
+    const valid = strong || android + iphone + both >= 2;
+    let source = null;
+    if (valid) source = android >= iphone ? "android" : "iphone";
+    return { valid, source };
+  }
+
+  const NOTHING = { screenMin: null, avgMin: null, unlocks: null, notifs: null };
+
   function parse(rawText) {
     // "1,204" → "1204"; keep lines but collapse spaces
     const text = String(rawText || "")
       .replace(/(\d),(\d{3})\b/g, "$1$2")
       .replace(/[ \t]+/g, " ");
     const lower = text.toLowerCase();
+
+    const screenCheck = detectScreen(lower);
+    if (!screenCheck.valid) {
+      return { ...NOTHING, found: 0, valid: false, source: null };
+    }
 
     const times = findTimes(text);
 
@@ -100,18 +155,20 @@
       notifs = Number(pair[2]);
     }
 
-    // otherwise: the number just before the word, then just after it
+    // otherwise: the number just before the word (same line), then just after it
     if (unlocks === null) unlocks = firstNumber(lower, [
-      /(\d{1,4})\s*(?:unlocks?|unlocked|pickups?)\b/,
+      /(\d{1,4})[ \t]*(?:unlocks?|unlocked|pickups?)\b/,
       /(?:unlocks?|pickups?)[^\d]{0,25}(\d{1,4})/,
     ]);
     if (notifs === null) notifs = firstNumber(lower, [
-      /(\d{1,4})\s*notifications?\b/,
+      /(\d{1,4})[ \t]*notifications?\b/,
       /notifications?[^\d]{0,25}(\d{1,4})/,
     ]);
 
     const result = { screenMin, avgMin, unlocks, notifs };
     result.found = Object.values(result).filter((v) => v !== null).length;
+    result.valid = true;
+    result.source = screenCheck.source;
     return result;
   }
 

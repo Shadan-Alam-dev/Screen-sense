@@ -1,6 +1,6 @@
 /* check.css: page 2 only. Looks like iOS Settings / Health:
    grouped white lists on a grey page, coloured icon squares,
-   segmented controls and a summary card. */
+   segmented controls and a "Get my report" bar. */
 
 /* ---------- header with progress ---------- */
 
@@ -90,12 +90,14 @@
 }
 .link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* ---------- layout: lists on the left, summary on the right ---------- */
+/* ---------- layout: the two steps, then "Get my report" under them ---------- */
 
 .check-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 760px;
+  margin: 0 auto;
+  column-gap: 24px;
   align-items: start;
 }
 .check-inputs { min-width: 0; }
@@ -264,73 +266,40 @@
 .q.is-missing .q-label { color: var(--red); }
 .q.is-missing .seg { box-shadow: 0 0 0 1.5px var(--red); }
 
-/* a row lights up when you tap its line in the summary */
-.q, .field { transition: background .5s; }
-.q.is-flash, .field.is-flash { background: color-mix(in srgb, var(--tint) 14%, transparent); }
+/* ---------- "Get my report" bar, under both steps ---------- */
 
-/* ---------- summary card ---------- */
-
-.summary-wrap { position: sticky; top: calc(var(--header-h) + 24px); margin-top: 28px; }
-.summary {
-  padding: 18px 16px 16px;
+.submit-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 12px 12px 12px 14px;
   border-radius: 16px;
   background: var(--group);
 }
-.sm-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px; }
-.sm-title { margin: 0; font-size: 22px; font-weight: 700; }
-.sm-date { font-size: 15px; color: var(--label-2); }
-.sm-section { margin: 14px 4px 4px; font-size: 13px; font-weight: 600; color: var(--label-2); }
-
-.sm-lines { list-style: none; margin: 0; padding: 0; }
-.rc-line button {
-  width: 100%;
+.submit-stats { display: flex; gap: 8px; flex-shrink: 0; }
+.stat {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 4px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 15px;
-  text-align: left;
-  cursor: pointer;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--fill);
+  white-space: nowrap;
 }
-.rc-line button:hover { background: var(--fill); }
-.rc-line button:focus-visible { outline: 2px solid var(--tint); }
-.rc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rc-value { color: var(--label-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-/* risky answers: red, with a small "!" in a circle */
-.rc-line.is-risky .rc-value { color: var(--red); font-weight: 600; }
-.rc-line.is-risky .rc-value::before {
-  content: "!";
-  display: inline-grid;
-  place-items: center;
-  width: 15px;
-  height: 15px;
-  margin-right: 5px;
-  border-radius: 50%;
-  background: var(--red);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  vertical-align: 1px;
-}
-.rc-empty { padding: 5px 4px; font-size: 15px; color: var(--label-2); }
-
-/* a new line slides in */
-.rc-line.is-new { animation: sm-in .4s cubic-bezier(.22, 1, .36, 1); }
-@keyframes sm-in { from { opacity: 0; transform: translateY(-6px); } }
-
-.sm-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 14px; }
-.stat { display: flex; flex-direction: column; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--fill); }
-.stat-num { font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat-num { font-size: 22px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat-num.is-risky { color: var(--red); }
 .stat-label { font-size: 13px; color: var(--label-2); }
 
+.submit-note { flex: 1; min-width: 0; margin: 0; font-size: 14px; color: var(--label-2); }
+.submit-note.is-ready { color: var(--tint); font-weight: 500; }
+.submit-note.is-error { color: var(--red); }
+
 .sm-btn {
-  width: 100%;
+  flex-shrink: 0;
+  width: 260px;
   height: 50px;
   border: 0;
   border-radius: 14px;
@@ -344,13 +313,24 @@
 }
 .sm-btn:active { transform: scale(.98); }
 .sm-btn:focus-visible { outline: 3px solid var(--tint); outline-offset: 3px; }
-.summary:not(.is-complete) .sm-btn { opacity: .55; }
-.summary.is-sending .sm-btn { opacity: .7; pointer-events: none; }
+.submit-bar:not(.is-complete) .sm-btn { opacity: .55; }
+.submit-bar.is-sending .sm-btn { opacity: .7; pointer-events: none; }
 .btn[aria-busy="true"], .sm-btn[aria-busy="true"] { pointer-events: none; }
 
-.submit-note { margin: 10px 4px 0; font-size: 13px; text-align: center; color: var(--label-2); }
-.submit-note.is-ready { color: var(--tint); font-weight: 500; }
-.submit-note.is-error { color: var(--red); }
+/* tablets: a narrower button leaves room for the message */
+@media (max-width: 1279px) {
+  .sm-btn { width: 210px; }
+  .submit-note { font-size: 13px; }
+}
+
+/* phones: stats side by side, then the message, then a full-width button */
+@media (max-width: 640px) {
+  .submit-bar { flex-wrap: wrap; gap: 10px; padding: 12px; }
+  .submit-stats { width: 100%; }
+  .submit-stats .stat { flex: 1; }
+  .submit-note { flex-basis: 100%; order: 3; text-align: center; font-size: 13px; }
+  .sm-btn { width: 100%; order: 2; }
+}
 
 /* ---------- step numbers in the titles ---------- */
 
@@ -411,12 +391,13 @@
 .drop .shot { padding: 4px; }
 .drop + .help { border-top: 0; }
 
-/* ---------- wide screens: 3 columns, no empty sides ----------
-   step 1 | step 2 | summary */
+/* ---------- wide screens: 2 columns, the report bar under both ----------
+   step 1 | step 2
+   [ answered · flagged · message · Get my report ] */
 
 @media (min-width: 1280px) {
   .check-wrap { max-width: 1440px; }
-  .check-grid { grid-template-columns: minmax(340px, 0.85fr) minmax(0, 1.25fr) 330px; gap: 24px; }
+  .check-grid { grid-template-columns: minmax(340px, 0.85fr) minmax(0, 1.25fr); max-width: none; gap: 0 24px; }
   .check-inputs { display: contents; }
   .check-inputs .group-block:first-child .group-title { margin-top: 28px; }
 }
@@ -424,8 +405,7 @@
 /* ---------- smaller screens ---------- */
 
 @media (max-width: 1000px) {
-  .check-grid { grid-template-columns: 1fr; max-width: 680px; }
-  .summary-wrap { position: static; margin-top: 8px; }
+  .check-grid { max-width: 680px; }
 }
 
 @media (max-width: 820px) {
@@ -449,8 +429,6 @@
   .unit-input input { width: 44px; }
   .unit-input.wide input { width: 60px; }
 }
-
-html[data-motion="reduced"] .rc-line.is-new { animation: none; }
 
 /* phones: the header has 5 things in a row, so make room */
 @media (max-width: 560px) {
@@ -505,8 +483,8 @@ html[data-motion="reduced"] .rc-line.is-new { animation: none; }
 .check { padding-top: 8px; }
 
 /* ---------- big screens: the page fits the window ----------
-   Screen time (left) and Summary (right) stay still; only the
-   list of questions in the middle scrolls. */
+   Screen time (left) and the report bar (bottom) stay still; only
+   the list of questions on the right scrolls. */
 
 @media (min-width: 1280px) and (min-height: 640px) {
   body.page-check {
@@ -517,7 +495,8 @@ html[data-motion="reduced"] .rc-line.is-new { animation: none; }
   }
   .page-check .check { flex: 1; min-height: 0; padding: 18px 0 20px; }
   .page-check .check-wrap { height: 100%; }
-  .page-check .check-grid { height: 100%; grid-template-rows: 100%; align-items: stretch; }
+  .page-check .check-grid { height: 100%; grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; }
+  .page-check .submit-bar { margin-top: 16px; }
 
   .check-inputs .group-block { display: flex; flex-direction: column; min-height: 0; }
   .check-inputs .group-block .group-title,
@@ -536,8 +515,6 @@ html[data-motion="reduced"] .rc-line.is-new { animation: none; }
     scrollbar-width: thin;
     scroll-padding: 12px;
   }
-
-  .summary-wrap { position: static; margin-top: 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 
   /* a smaller screenshot tile so screen time fits without scrolling */
   .drop-tile { padding: 16px 14px; gap: 4px; }
@@ -606,7 +583,7 @@ html[data-motion="reduced"] .q .row-icon::after { transition: none; animation: n
 
 /* 1280–1439px: give the questions more room so 5-answer rows fit */
 @media (min-width: 1280px) and (max-width: 1439px) {
-  .check-grid { grid-template-columns: minmax(310px, .8fr) minmax(0, 1.35fr) 300px; gap: 20px; }
+  .check-grid { grid-template-columns: minmax(310px, .8fr) minmax(0, 1.35fr); gap: 0 20px; }
   .seg-opt span { padding: 6px 11px; font-size: 14px; }
 }
 
