@@ -344,6 +344,10 @@ a { color: var(--teal); }
   gap: 8px 24px;
 }
 .footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 15px;

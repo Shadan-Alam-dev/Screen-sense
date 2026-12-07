@@ -205,8 +205,6 @@
 .ai-status[data-state="busy"] .ai-dot { background: #FF9500; animation: blink 1s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: .3; } }
 
-.source-tag { padding: 2px 8px; border-radius: 6px; background: var(--fill); color: var(--label); font-size: 12px; font-weight: 600; }
-.source-tag.is-estimate { color: #C2410C; }
 
 /* "What I found": rows like the check page */
 .found { list-style: none; margin: 0; padding: 0; border-radius: 12px; background: var(--fill); overflow: hidden; }
@@ -723,7 +721,6 @@ html[data-motion="reduced"] .ios-switch span { transition: none; }
 .result-big { display: flex; align-items: baseline; gap: 10px; margin: 10px 0 0; }
 .result-big .result-pct { font-size: 44px; font-variant-numeric: tabular-nums; }
 .result-of { font-size: 15px; font-weight: 600; color: var(--label); line-height: 1.25; }
-.result-ref { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--label-2); }
 .result .live {
   display: flex;
   flex-wrap: wrap;
@@ -813,3 +810,106 @@ html[data-motion="reduced"] .ios-switch span { transition: none; }
   cursor: pointer;
 }
 .msg-retry:hover { background: #fff; }
+
+
+/* =========================================================
+   Dec 7: your result gets the room, Dr. Sense is a side panel
+     ┌──────────────────────────────────────┬────────────┐
+     │ 1 Your result                        │ 2 Ask      │
+     │ [dial]  High risk 95% …  [if you…]   │ Dr. Sense  │
+     │ ──────────────────────────────────── │  chat      │
+     │ What we found     │ Try a fix        │            │
+     └──────────────────────────────────────┴────────────┘
+   (last in the file, so these rules win)
+   ========================================================= */
+
+.result-body { margin-top: 18px; padding-top: 2px; border-top: 1px solid var(--fill); }
+.result-body .sub-title { margin-top: 14px; }
+
+@media (min-width: 1100px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) clamp(340px, 27vw, 410px); gap: 18px; }
+
+  /* result: dial and the number on top, then two columns */
+  .result { padding: 20px 22px; }
+  .result-top { grid-template-columns: 230px minmax(0, 1fr); gap: 32px; }
+  .result-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 24px;
+    align-items: start;
+  }
+  .result .found { grid-template-columns: 1fr; }
+  .result .sliders { grid-template-columns: 1fr; }
+
+  /* Dr. Sense: a narrower strip for the robot so messages have room */
+  .chat-side { grid-template-columns: 70px minmax(0, 1fr); }
+  .robot-spot { width: 66px; height: 66px; }
+  .robot-spot .bot { width: 54px; }
+  .robot-spot .bot-lottie { width: 66px; }
+  .ai-log .coach-msg { max-width: 94%; }
+  .chat-card .step-help { margin-bottom: 10px; }
+
+  /* quick questions in one row that scrolls sideways, so the chat keeps its room */
+  .ai-input .coach-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .ai-input .coach-chips::-webkit-scrollbar { display: none; }
+  .ai-input .coach-chip { flex: none; }
+}
+
+/* tablets (up to 1099px): result first, Dr. Sense under it, both full width */
+@media (min-width: 561px) and (max-width: 1099px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .chat-card { position: static; height: 78vh; min-height: 480px; }
+}
+
+/* very wide screens: "What we found" as a neat grid, 3 per row
+   (5 items = 3 + 2). Each tile: icon and value on top, name under,
+   all tiles the same height even when a name takes two lines.
+     ┌─────────────┐ ┌─────────────┐ ┌─────────────┐
+     │ [icon]  Yes │ │ [icon]  Yes │ │ [icon]   67 │
+     │ Trouble     │ │ Anxious or  │ │ Unlocks a   │
+     │ sleeping    │ │ stressed    │ │ day         │
+     └─────────────┘ └─────────────┘ └─────────────┘ */
+@media (min-width: 1500px) {
+  .result .found { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .result .found-row {
+    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-areas:
+      "icon value"
+      "name name";
+    align-items: center;
+    gap: 10px 8px;
+    min-height: 0;
+    padding: 12px;
+    border-radius: 12px;
+  }
+  .result .found-row .row-icon { grid-area: icon; width: 28px; height: 28px; }
+  .result .found-row .found-value { grid-area: value; justify-self: end; font-size: 17px; }
+  .result .found-row .found-name { grid-area: name; min-height: 2.6em; font-size: 14px; line-height: 1.3; }
+  .result .found-row.is-ok { display: block; min-height: 0; }
+}
+
+/* "If you make these changes" shows only once a slider has moved;
+   until then the result stands on its own */
+.result .live[data-idle="true"] { display: none; }
+.result .live:not([data-idle="true"]) { animation: live-in .35s cubic-bezier(.22, 1, .36, 1); }
+@keyframes live-in { from { opacity: 0; transform: translateY(-4px); } }
+html[data-motion="reduced"] .result .live { animation: none; }
+
+/* report foot: answers left, new check right, heart warning on top */
+.report-foot { justify-content: space-between; align-items: flex-start; }
+.report-foot .r-answers { width: auto; flex: 1 1 320px; }
+.report-foot .link-btn { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.report-foot .disclaimer[hidden] { display: none; }
+.report-foot .disclaimer {
+  order: -1; flex: 1 1 100%; max-width: none;
+  padding: 12px 16px; border-radius: 12px;
+  background: color-mix(in srgb, #FF3B30 9%, transparent);
+  border: 1px solid color-mix(in srgb, #FF3B30 22%, transparent);
+  font-size: 14px; color: var(--label-2);
+}
+
+/* footer lines up with the full-width report on big screens */
+@media (min-width: 1100px) {
+  .report:has(#report:not([hidden])) + .sheet + .site-footer .container,
+  body:has(#report:not([hidden])) .site-footer .container { max-width: none; }
+}

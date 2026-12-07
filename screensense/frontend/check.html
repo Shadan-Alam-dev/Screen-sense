@@ -181,35 +181,21 @@
           </section>
         </div>
 
-        <!-- ===== summary: a line for every answer (js/check.js, part 5) ===== -->
-        <aside class="summary-wrap" aria-labelledby="receiptTitle">
-          <div class="summary" id="receipt">
-            <div class="sm-head">
-              <h2 class="sm-title" id="receiptTitle">Summary</h2>
-              <span class="sm-date" id="rcDate"></span>
-            </div>
-
-            <p class="sm-section">Your phone</p>
-            <ul class="sm-lines" id="rcPhone"></ul>
-
-            <p class="sm-section">How you feel</p>
-            <ul class="sm-lines" id="rcFeel"></ul>
-
-            <div class="sm-stats">
-              <p class="stat"><span class="stat-num" id="rcItems">0/13</span><span class="stat-label">answered</span></p>
-              <p class="stat"><span class="stat-num" id="rcFlags">0</span><span class="stat-label">habits flagged</span></p>
-            </div>
-
-            <button type="submit" class="sm-btn" id="submitBtn"><span class="btn-text">Get my report</span></button>
-            <p class="submit-note" id="submitNote" aria-live="polite">Answer all 10 to see your report.</p>
+        <!-- ===== get my report: under both steps (js/check.js, part 5) ===== -->
+        <div class="submit-bar" id="receipt">
+          <div class="submit-stats">
+            <p class="stat"><span class="stat-num" id="rcItems">0/13</span><span class="stat-label">answered</span></p>
+            <p class="stat"><span class="stat-num" id="rcFlags">0</span><span class="stat-label">habits flagged</span></p>
           </div>
-        </aside>
+          <p class="submit-note" id="submitNote" aria-live="polite">Answer all 10 to see your report.</p>
+          <button type="submit" class="sm-btn" id="submitBtn"><span class="btn-text">Get my report</span></button>
+        </div>
       </form>
     </div>
   </main>
 
   <script src="js/common.js?v=21"></script>
-  <script src="js/ocr.js?v=21"></script>
-  <script src="js/check.js?v=21"></script>
+  <script src="js/ocr.js?v=22"></script>
+  <script src="js/check.js?v=23"></script>
 </body>
 </html>
