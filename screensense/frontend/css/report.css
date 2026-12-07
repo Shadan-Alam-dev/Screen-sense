@@ -913,3 +913,78 @@ html[data-motion="reduced"] .result .live { animation: none; }
   .report:has(#report:not([hidden])) + .sheet + .site-footer .container,
   body:has(#report:not([hidden])) .site-footer .container { max-width: none; }
 }
+
+/* ---------- "Build your report" (empty state) ---------- */
+.report:has(#emptyState:not([hidden])) {
+  min-height: calc(100vh - 160px);
+  min-height: calc(100dvh - 160px);
+  display: flex; align-items: center;
+}
+.report:has(#emptyState:not([hidden])) #emptyWrap { width: 100%; }
+.empty.eb {
+  max-width: 600px; margin: 24px auto; padding: 44px 40px 36px; gap: 12px;
+  box-shadow: 0 24px 60px -30px rgba(15, 118, 110, .35);
+  position: relative; overflow: hidden;
+}
+.empty.eb::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 140px; pointer-events: none;
+  background: radial-gradient(60% 100% at 50% 0%, color-mix(in srgb, var(--tint) 16%, transparent), transparent);
+}
+.empty.eb > * { position: relative; }
+.eb-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+  background: var(--teal-soft); color: var(--tint); font-size: 13px; font-weight: 600;
+}
+.eb-pill-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.empty.eb .empty-title { font-size: clamp(30px, 4vw, 38px); margin: 4px 0 0; }
+.empty.eb .empty-text { margin: 0 0 8px; font-size: 16px; }
+
+.eb-steps { list-style: none; margin: 4px 0 8px; padding: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; }
+.eb-step {
+  display: flex; gap: 12px; align-items: flex-start; padding: 16px;
+  border-radius: 16px; background: var(--group, var(--bg)); border: 1px solid var(--line);
+}
+.eb-step-icon { flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: #fff; }
+.eb-blue { background: #0A84FF; }
+.eb-purple { background: #AF52DE; }
+.eb-step-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.eb-step-text strong { display: flex; align-items: center; gap: 7px; font-size: 15px; color: var(--ink); }
+.eb-step-text small { font-size: 13px; line-height: 1.45; color: var(--label-2, var(--muted)); }
+.eb-num {
+  width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; color: #fff; background: var(--tint);
+}
+
+.eb-cta { gap: 10px; min-width: 240px; justify-content: center; }
+.eb-cta svg { transition: transform .2s ease; }
+.eb-cta:hover svg { transform: translateX(3px); }
+
+.eb-get { width: 100%; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--line); }
+.eb-get-title { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--label-2, var(--muted)); }
+.eb-get-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; font-size: 14px; color: var(--ink-2); }
+.eb-get-list li { display: inline-flex; align-items: center; gap: 8px; }
+.eb-dot { width: 8px; height: 8px; border-radius: 50%; }
+.eb-red { background: #FF3B30; } .eb-green { background: #34C759; } .eb-teal { background: var(--tint); }
+
+@media (max-width: 560px) {
+  .empty.eb { padding: 32px 20px 26px; }
+  .eb-steps { grid-template-columns: 1fr; }
+  .eb-cta { width: 100%; }
+  .eb-get-list { flex-direction: column; align-items: center; }
+}
+
+/* the foot only holds the heart warning now */
+.report-foot:has(.disclaimer[hidden]) { display: none; }
+
+/* ---------- tablets and phones: Dr. Sense card only as tall as it needs ---------- */
+@media (max-width: 1099px) {
+  .chat-card { height: auto !important; min-height: 0 !important; }
+  .chat-side { flex: none; height: clamp(320px, 52vh, 520px); }
+}
+/* very small phones */
+@media (max-width: 400px) {
+  .r-title { font-size: 26px; }
+  .fix-head { flex-wrap: wrap; row-gap: 4px; }
+  .fix-head .sub-title { white-space: nowrap; }
+  .chat-head .step-title { font-size: 19px; white-space: nowrap; }
+}

@@ -594,7 +594,7 @@
     // the report is ready, so the next "New check" starts empty
     try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
 
-    window.location.href = "report.html";
+    window.location.href = "report.html?from=check";
   });
 
   updateProgress();

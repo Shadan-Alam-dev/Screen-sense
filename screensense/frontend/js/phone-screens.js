@@ -220,7 +220,7 @@ function reportScreen() {
   return screen(5, (ctx, W, H, t) => {
     statusBar(ctx, W);
     text(ctx, "Your report", 44, 150, `600 40px ${DISPLAY}`, C.text);
-    text(ctx, "ML model", 44, 196, `500 26px ${BODY}`, C.muted);
+    text(ctx, "Checked today", 44, 196, `500 26px ${BODY}`, C.muted);
 
     // gauge: Low / Moderate / High
     const cx = W / 2, cy = 500, r = 190;

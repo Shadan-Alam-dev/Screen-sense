@@ -322,3 +322,8 @@ html.lenis, html.lenis body { height: auto; }
   letter-spacing: 0.04em;
   vertical-align: 1px;
 }
+
+/* very small phones: the headline wraps cleanly */
+@media (max-width: 380px) {
+  .hero-title { font-size: 38px; }
+}

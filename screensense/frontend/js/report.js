@@ -6,7 +6,7 @@
 // If the backend didn't reply, the risk is estimated in the browser with score.js
 // and the strip says so.
 //
-// This file: the result and "What I found", your answers, Save as PDF and Share.
+// This file: the result and "What I found", Save as PDF and Share.
 // fix.js: the "Try a fix" sliders.  coach.js: the AI coach and plan.
 
 (function () {
@@ -23,14 +23,11 @@
     try { return JSON.parse(store.getItem(key)); } catch { return null; }
   }
 
-  let input = readJSON(sessionStorage, INPUT_KEY);
-  let result = readJSON(sessionStorage, RESULT_KEY);
-
-  // coming back later in a new tab: use the last saved report
-  if (!input) {
-    const last = readJSON(localStorage, LAST_KEY);
-    if (last) { input = last.input; result = last.result; }
-  }
+  // The report only shows right after a check (check.js opens report.html?from=check).
+  // Opening "My report" from the menu starts clean, with a button to build a new one.
+  const fromCheck = new URLSearchParams(window.location.search).get("from") === "check";
+  const input = fromCheck ? readJSON(sessionStorage, INPUT_KEY) : null;
+  const result = fromCheck ? readJSON(sessionStorage, RESULT_KEY) : null;
 
   if (!input || !input.features) {
     $("emptyState").hidden = false;
@@ -144,33 +141,6 @@
     habit: habitId ? HABIT_TEXT[habitId]() : null,
   };
 
-  // ---------- inputs table ----------
-
-  const SHOW = [
-    ["Screen Time (hrs)", "Screen time today", () => fmtTime(screenMinutes)],
-    ["Avg Daily Use (hrs)", "Daily average", (v) => fmtTime(v * 60)],
-    ["Unlocks", "Unlocks", (v) => `${v} a day`],
-    ["Notifications", "Notifications", (v) => `${v} a day`],
-    ["Age Group", "Age group", () => answers.age],
-    ["Dark/Bedtime Use", "Phone in bed, lights off", () => answers.bed],
-    ["Scrolling Habit", "Scrolling without a reason", () => answers.scroll],
-    ["Addiction (1-10)", "How hooked", () => answers.hooked],
-    ["Sleep Difficulty", "Hard to fall asleep", () => answers.sleep],
-    ["Dry/Watery Eyes", "Dry or watery eyes", () => answers.eyes],
-    ["Anxious/Stressed", "Anxious or stressed", () => answers.stress],
-    ["Cardiovascular", "Racing heart", () => answers.heart],
-    ["Headaches/Week", "Headaches a week", () => answers.head],
-    ["Productivity (1-10)", "Productivity", () => answers.prod],
-  ];
-  const grid = $("inputsGrid");
-  SHOW.forEach(([key, label, show]) => {
-    const cell = el("div", "input-cell");
-    const val = el("span", "input-val", show(f[key]) || "–");
-    val.append(" ", el("small", "", `(${f[key]})`));
-    cell.append(el("span", "input-key", label), val);
-    grid.appendChild(cell);
-  });
-
   if (f["Cardiovascular"] === 1) {
     const d = $("disclaimer");
     d.textContent = "";
@@ -191,7 +161,6 @@
   // ---------- Download PDF ----------
 
   $("pdfBtn").addEventListener("click", () => {
-    document.querySelector(".r-answers").open = true;
     window.print();
   });
 

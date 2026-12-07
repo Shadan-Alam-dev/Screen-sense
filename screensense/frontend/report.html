@@ -30,8 +30,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 
-  <link rel="stylesheet" href="css/base.css?v=22">
-  <link rel="stylesheet" href="css/report.css?v=25">
+  <link rel="stylesheet" href="css/base.css?v=24">
+  <link rel="stylesheet" href="css/report.css?v=30">
   <link rel="stylesheet" href="css/coach.css?v=21">
 </head>
 <body class="page-ios">
@@ -74,13 +74,45 @@
 
     <!-- shown when there is no check yet -->
     <div class="container" id="emptyWrap">
-      <section class="empty" id="emptyState" hidden>
-        <div class="empty-icon" aria-hidden="true">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+      <section class="empty eb" id="emptyState" hidden>
+        <span class="eb-pill"><span class="eb-pill-dot" aria-hidden="true"></span>About 30 seconds · No login</span>
+        <h1 class="empty-title">Build your report</h1>
+        <p class="empty-text">Two quick steps. Your report shows up here right after.</p>
+
+        <ol class="eb-steps">
+          <li class="eb-step">
+            <span class="eb-step-icon eb-blue" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 6h4M11 18h2"/></svg>
+            </span>
+            <span class="eb-step-text">
+              <strong><span class="eb-num">1</span>Your screen time</strong>
+              <small>Upload a Digital Wellbeing or Screen Time screenshot, or type the numbers.</small>
+            </span>
+          </li>
+          <li class="eb-step">
+            <span class="eb-step-icon eb-purple" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-3.1-6.3"/><path d="M8.5 12l2.5 2.5L20 5.5"/></svg>
+            </span>
+            <span class="eb-step-text">
+              <strong><span class="eb-num">2</span>How you feel</strong>
+              <small>A few one-tap questions about sleep, mood and habits.</small>
+            </span>
+          </li>
+        </ol>
+
+        <a class="btn btn-primary btn-lg eb-cta" href="check.html">
+          Build my report
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+
+        <div class="eb-get">
+          <p class="eb-get-title">What you get</p>
+          <ul class="eb-get-list">
+            <li><span class="eb-dot eb-red" aria-hidden="true"></span>Your risk level</li>
+            <li><span class="eb-dot eb-green" aria-hidden="true"></span>Fixes you can try live</li>
+            <li><span class="eb-dot eb-teal" aria-hidden="true"></span>A 7-day plan from Dr. Sense</li>
+          </ul>
         </div>
-        <h1 class="empty-title">No report yet</h1>
-        <p class="empty-text">Take the 30-second check first. Your report shows up here right after.</p>
-        <a class="btn btn-primary btn-lg" href="check.html">Start the check</a>
       </section>
     </div>
 
@@ -267,13 +299,9 @@
 
       <!-- ===== small print ===== -->
       <div class="report-foot">
-        <details class="r-answers">
-          <summary>See your answers <span class="inputs-sub">Everything you told us</span></summary>
-          <div class="inputs-grid" id="inputsGrid"></div>
-        </details>
         <p class="disclaimer" id="disclaimer" hidden></p>
-        <a class="link-btn" href="check.html">Take a new check</a>
       </div>
+
     </div>
   </main>
 
@@ -313,7 +341,7 @@
   <script src="js/common.js?v=21"></script>
   <script src="js/motion.js?v=21"></script>
   <script src="js/score.js?v=21"></script>
-  <script src="js/report.js?v=23"></script>
+  <script src="js/report.js?v=27"></script>
   <script src="vendor/lottie_light.min.js"></script>
   <script src="js/fix.js?v=21"></script>
   <script src="js/coach.js?v=21"></script>

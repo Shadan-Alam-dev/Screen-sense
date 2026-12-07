@@ -588,7 +588,7 @@ html[data-motion="reduced"] .q .row-icon::after { transition: none; animation: n
 }
 
 /* smaller laptops: a tighter screen-time card so it fits without scrolling */
-@media (min-width: 1280px) and (max-width: 1439px), (min-width: 1280px) and (max-height: 820px) {
+@media (min-width: 1280px) and (max-height: 760px) {
   .drop-sub { display: none; }
   .drop-tile { flex-direction: row; flex-wrap: wrap; justify-content: center; text-align: left; padding: 12px; gap: 8px 12px; }
   .drop-title { margin: 0; flex: 1; min-width: 150px; font-size: 15px; }
@@ -598,4 +598,42 @@ html[data-motion="reduced"] .q .row-icon::after { transition: none; animation: n
   .fields .row-title em { font-size: 13px; }
   .fields .unit-input input { width: 42px; }
   .fields .unit-input.wide input { width: 56px; }
+}
+
+/* full-height laptops: the screen-time column fills the same height as the
+   questions card, so no empty gap is left under it */
+@media (min-width: 1280px) and (min-height: 640px) {
+  .check-inputs .group-block:first-child > .group:first-of-type {
+    flex: 1 1 auto; display: flex; flex-direction: column; min-height: min-content;
+  }
+  .check-inputs .group-block:first-child .drop { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .check-inputs .group-block:first-child .drop-tile { flex: 1 1 auto; justify-content: center; }
+  .check-inputs .group-block:first-child .drop .shot { flex: 1 1 auto; }
+}
+@media (min-width: 1280px) and (min-height: 761px) {
+  .check-inputs .group-block:first-child .drop-tile { padding: 22px 18px; gap: 8px; }
+  .check-inputs .group-block:first-child .drop-icon { width: 48px; height: 48px; border-radius: 13px; }
+  .check-inputs .group-block:first-child .drop-icon svg { width: 26px; height: 26px; }
+  .check-inputs .group-block:first-child .drop-title { font-size: 17px; }
+  .fields .row { min-height: 54px; }
+}
+
+/* very small phones (≤380px) */
+@media (max-width: 380px) {
+  .seg-opt span { padding: 7px 2px; font-size: 12.5px; }
+  .row { column-gap: 10px; padding-left: 12px; padding-right: 12px; }
+  .row-title { font-size: 15px; }
+  .fields .row-title { font-size: 14.5px; line-height: 1.25; }
+  .unit-input input { width: 38px; }
+  .unit-input.wide input { width: 50px; }
+  .unit-input span { font-size: 13px; }
+  .submit-stats .stat { flex-wrap: wrap; row-gap: 0; }
+  .stat-num { font-size: 19px; }
+  .stat-label { font-size: 12px; }
+}
+
+/* short laptop screens: the compact screenshot box still stacks neatly */
+@media (min-width: 1280px) and (max-height: 760px) {
+  .check-inputs .group-block:first-child .drop-tile { flex-direction: column; flex-wrap: nowrap; text-align: center; gap: 8px; }
+  .check-inputs .group-block:first-child .drop-title { flex: none; min-width: 0; }
 }

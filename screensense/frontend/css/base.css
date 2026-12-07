@@ -582,3 +582,17 @@ html[data-motion="reduced"] .motion-toggle .icon-motion-off { display: block; }
 .i-purple { background: #AF52DE; }
 .i-pink { background: #FF2D55; }
 
+
+/* ---------- very small phones (≤380px): header fits in one row ---------- */
+@media (max-width: 380px) {
+  .container { padding-left: 14px; padding-right: 14px; }
+  .header-inner { gap: 8px; }
+  .site-header .brand { font-size: 16px; gap: 7px; }
+  .site-header .brand svg { width: 20px; height: 20px; }
+  .site-header .motion-toggle { display: none; }
+  .site-header .theme-toggle { margin-left: auto; }
+  .nav-toggle { margin-left: 6px; }
+}
+@media (max-width: 380px) {
+  .btn-lg { padding: 0 18px; font-size: 15px; white-space: nowrap; }
+}
