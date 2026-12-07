@@ -988,3 +988,10 @@ html[data-motion="reduced"] .result .live { animation: none; }
   .fix-head .sub-title { white-space: nowrap; }
   .chat-head .step-title { font-size: 19px; white-space: nowrap; }
 }
+
+/* Dr. Sense's animation is drawn twice its box size, so his arm reached
+   into the messages. Keep the bubbles a little to the right of him. */
+.chat-side .ai-log { padding-left: 18px; }
+@media (max-width: 560px) {
+  .chat-side .ai-log { padding-left: 12px; }
+}

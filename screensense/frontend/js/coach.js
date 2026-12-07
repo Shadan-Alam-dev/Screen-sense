@@ -116,6 +116,12 @@
     }
   }
 
+  // a new answer: scroll once so its first line is at the top of the
+  // chat, then leave the scrolling to the user while it types out
+  function showStart(msg) {
+    log.scrollTo({ top: Math.max(0, msg.offsetTop - 12), behavior: reduceMotion() ? "auto" : "smooth" });
+  }
+
   function scrollDown() {
     log.scrollTo({ top: log.scrollHeight, behavior: reduceMotion() ? "auto" : "smooth" });
   }
@@ -150,7 +156,6 @@
       if (part >= parts.length) { clearInterval(timer); setBot("idle"); return; }
       parts[part].textContent = words[part].slice(0, ++word).join(" ");
       if (word >= words[part].length) { part++; word = 0; }
-      if (word % 6 === 0 && !msg.classList.contains("plan-card")) log.scrollTop = log.scrollHeight;
     }, 40);
   }
 
@@ -214,12 +219,12 @@
       const msg = answerNode(reply.data.answer);
       log.appendChild(msg);
       typeOut(msg);
+      showStart(msg);
     } else {
       showError(reply.data.error || BUSY_TEXT, () => ask(question, true));
     }
     askBtn.disabled = false;
-    scrollDown();
-    field.focus();
+    field.focus({ preventScroll: true });
   }
 
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(field.value); });

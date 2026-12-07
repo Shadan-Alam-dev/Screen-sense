@@ -1,3 +1,9 @@
-# Railway reads this file from the screensense folder.
-# It just points to the real list in backend/.
--r backend/requirements.txt
+# Railway installs from this file (a copy of backend/requirements.txt).
+# Keep the two lists the same.
+scikit-learn==1.9.1
+pandas==3.0.5
+numpy==2.5.3
+joblib==1.6.0
+fastapi==0.165.0
+uvicorn==0.54.0
+httpx==0.28.1
