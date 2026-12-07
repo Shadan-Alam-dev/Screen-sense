@@ -63,7 +63,7 @@ function showStep(index) {
 
 function startAuto() {
   stopAuto();
-  if (reduceMotion() || window.innerWidth <= 900) return; // phones: scroll decides
+  if (reduceMotion()) return; // reduce motion: only a tap changes the step
   timer = setInterval(() => showStep((current + 1) % tabs.length), STEP_SECONDS * 1000);
 }
 
@@ -90,25 +90,44 @@ new IntersectionObserver(([entry]) => {
 
 // ---------- 3. smooth scrolling: now in common.js (all pages) ----------
 
-// ---------- 4. phones: steps follow the scroll ----------
-// On narrow screens the phone sticks at the top of "How it works" and the
-// steps scroll up under it. The step nearest the middle of what is left
-// of the screen lights up, and the phone shows it.
+// ---------- 4. phones ----------
+// Phones use the same steps as wide screens: they take turns while the
+// section is on screen, and a tap shows a step straight away.
 
-const narrow = () => window.innerWidth <= 900;
+// ---------- 5. flat phones: a light 3D tilt while scrolling ----------
+// Phones and tablets show flat phones. To keep the 3D feel of the wide
+// screen, each one leans a little toward the middle of the page and
+// tilts gently as it passes through the screen. Off with reduce motion.
 
-function stepFromScroll() {
-  if (!narrow()) return;
-  stopAuto();
-  const line = window.innerHeight * 0.68;
-  let best = 0, bestGap = Infinity;
-  tabs.forEach((tab, i) => {
-    const r = tab.getBoundingClientRect();
-    const gap = Math.abs(r.top + r.height / 2 - line);
-    if (gap < bestGap) { best = i; bestGap = gap; }
-  });
-  if (best !== current || howSlot.dataset.screen !== tabs[best].dataset.screen) showStep(best);
+function tiltFlatPhones() {
+  const phones = [...document.querySelectorAll(".phone-slot.is-flat canvas")];
+  if (!phones.length) return;
+  let waiting = false;
+
+  function update() {
+    waiting = false;
+    const winH = window.innerHeight;
+    const still = reduceMotion();
+    phones.forEach((canvas) => {
+      const slot = canvas.parentElement;
+      const r = slot.getBoundingClientRect();
+      if (r.bottom < -200 || r.top > winH + 200) return;          // off screen
+      if (still) { canvas.style.transform = ""; return; }
+      // -1 (above the middle) … 0 (in the middle) … 1 (below)
+      const p = Math.max(-1, Math.min(1, (r.top + r.height / 2 - winH / 2) / (winH / 2)));
+      const lean = slot.dataset.side === "left" ? 1 : -1;          // face the text
+      const rx = p * 8;                                             // tip back / forward
+      const ry = lean * 7 + p * lean * 6;                           // turn a little
+      const y = p * 16;                                             // drift up / down
+      canvas.style.transform =
+        `perspective(1100px) translateY(${y.toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    });
+  }
+
+  const ask = () => { if (!waiting) { waiting = true; requestAnimationFrame(update); } };
+  window.addEventListener("scroll", ask, { passive: true });
+  window.addEventListener("resize", ask);
+  new MutationObserver(ask).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
+  update();
 }
-
-window.addEventListener("scroll", stepFromScroll, { passive: true });
-window.addEventListener("resize", stepFromScroll);
+tiltFlatPhones();
