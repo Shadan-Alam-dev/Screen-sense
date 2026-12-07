@@ -102,8 +102,8 @@
   // ---------- 3. report intro ----------
 
   if (document.querySelector("main.report")) {
-    // Dr. Sense's card and the fix panel rise in
-    gsap.from(".r-top, .doc-card, .fix-panel", {
+    // the title and the three step cards rise in
+    gsap.from(".r-top, .r-card", {
       autoAlpha: 0, y: 24, duration: 0.8, ease: "power3.out", stagger: 0.1,
     });
   }

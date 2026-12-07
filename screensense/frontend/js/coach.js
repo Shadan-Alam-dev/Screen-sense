@@ -141,7 +141,7 @@
     msg.classList.add("coach-summary");
     log.appendChild(msg);
     typeOut(msg);
-    log.appendChild(el("p", "coach-hint", "Try a fix on the right, then ask me for a 7-day plan."));
+    log.appendChild(el("p", "coach-hint", "Try a fix in step 2, then ask me for a 7-day plan."));
   }
 
   // ---------- 2. questions ----------

@@ -30,9 +30,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 
-  <link rel="stylesheet" href="css/base.css?v=15">
-  <link rel="stylesheet" href="css/report.css?v=15">
-  <link rel="stylesheet" href="css/coach.css?v=15">
+  <link rel="stylesheet" href="css/base.css?v=16">
+  <link rel="stylesheet" href="css/report.css?v=16">
+  <link rel="stylesheet" href="css/coach.css?v=16">
 </head>
 <body class="page-ios">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -84,10 +84,12 @@
       </section>
     </div>
 
-    <!-- Styled like the check page (iOS Settings / Health).
-         Left: Dr. Sense, our AI doctor. It presents the result, explains it
-         and writes the 7-day plan (js/coach.js, Gemini).
-         Right: "Try a fix", re-scored live by the ML model (js/fix.js). -->
+    <!-- The report in 3 steps, styled like the check page (iOS):
+         1. Your result   what the ML model found (js/report.js)
+         2. Try a fix     sliders, re-scored live by the ML model (js/fix.js)
+         3. Ask Dr. Sense our AI doctor: explains the result and writes
+                          the 7-day plan (js/coach.js, Gemini).
+         The chat stays on screen while you scroll. -->
     <div id="report" class="report-app container" hidden>
 
       <div class="r-top">
@@ -106,95 +108,24 @@
       </div>
 
       <div class="workspace">
+        <div class="steps">
 
-        <!-- ===== Dr. Sense: the AI doctor ===== -->
-        <section class="doc-card risk" id="coachCard" aria-labelledby="coachTitle">
+          <!-- ===== 1. your result ===== -->
+          <section class="r-card result risk" aria-labelledby="resultTitle">
+            <h2 class="step-title" id="resultTitle"><span class="step-num">1</span>Your result</h2>
+            <p class="step-help">What our ML model found from your answers.</p>
+            <p class="result-line">
+              <span class="risk-pill" id="riskLevel">…</span>
+              <span class="result-pct" id="riskPct"></span>
+            </p>
+            <p class="result-conf"><span id="riskConf">chance of high risk</span> <span class="source-tag" id="sourceTag">ML model</span></p>
+            <ul class="found" id="flags" aria-label="Habits and symptoms behind this result"></ul>
+          </section>
 
-          <!-- the character and the result it found -->
-          <div class="doc-hero">
-            <div class="bot-stage">
-              <!-- Dr. Sense: a robot in a lab coat with a stethoscope.
-                   coach.js sets data-state: idle, thinking or talking -->
-              <svg class="bot" id="bot" data-state="idle" viewBox="0 0 200 240" role="img" aria-label="Dr. Sense, the ScreenSense AI">
-                <g class="bot-float">
-                  <!-- antenna -->
-                  <line x1="100" y1="32" x2="100" y2="14" stroke="#9FB5B2" stroke-width="4" stroke-linecap="round"/>
-                  <circle class="bot-light" cx="100" cy="11" r="7"/>
-                  <!-- ears and head -->
-                  <rect x="38" y="56" width="14" height="28" rx="7" fill="#0F766E"/>
-                  <rect x="148" y="56" width="14" height="28" rx="7" fill="#0F766E"/>
-                  <rect x="48" y="30" width="104" height="80" rx="32" fill="#F8FBFA" stroke="#D3E2DF" stroke-width="3"/>
-                  <!-- face screen -->
-                  <rect x="62" y="45" width="76" height="50" rx="22" fill="#10302D"/>
-                  <g class="bot-eyes">
-                    <rect class="bot-eye" x="78" y="58" width="11" height="16" rx="5.5"/>
-                    <rect class="bot-eye" x="111" y="58" width="11" height="16" rx="5.5"/>
-                  </g>
-                  <rect class="bot-mouth" x="91" y="81" width="18" height="4" rx="2"/>
-                  <!-- neck -->
-                  <rect x="88" y="108" width="24" height="12" rx="4" fill="#C7D8D5"/>
-                  <!-- lab coat -->
-                  <path d="M50 128 Q100 112 150 128 L164 236 H36 Z" fill="#FFFFFF" stroke="#D3E2DF" stroke-width="3" stroke-linejoin="round"/>
-                  <path d="M84 120 L100 152 L116 120 Z" fill="#0F766E"/>
-                  <path d="M84 120 L72 176 L100 152 Z" fill="#EEF5F4" stroke="#D3E2DF" stroke-width="2.5" stroke-linejoin="round"/>
-                  <path d="M116 120 L128 176 L100 152 Z" fill="#EEF5F4" stroke="#D3E2DF" stroke-width="2.5" stroke-linejoin="round"/>
-                  <path d="M100 152 V236" stroke="#D3E2DF" stroke-width="2.5"/>
-                  <!-- pocket, pen and AI badge -->
-                  <rect x="118" y="188" width="24" height="18" rx="3" fill="none" stroke="#D3E2DF" stroke-width="2.5"/>
-                  <path d="M126 178 V194" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/>
-                  <rect x="56" y="186" width="28" height="15" rx="4" fill="#0F766E"/>
-                  <text x="70" y="197.5" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="system-ui, sans-serif">AI</text>
-                  <!-- stethoscope -->
-                  <path d="M82 122 C68 150 72 176 90 184 M118 122 C132 150 128 176 110 184 M90 184 Q100 194 110 184 M100 190 V206" fill="none" stroke="#2F3B45" stroke-width="4" stroke-linecap="round"/>
-                  <circle cx="100" cy="213" r="9" fill="#CFD8DE" stroke="#5D6B76" stroke-width="3"/>
-                </g>
-              </svg>
-              <span class="bot-shadow" aria-hidden="true"></span>
-            </div>
-
-            <div class="doc-intro">
-              <p class="doc-name" id="coachTitle">Dr. Sense <span class="ai-badge">AI</span></p>
-              <p class="ai-status" id="coachStatus"><span class="ai-dot"></span>Examining your report</p>
-              <p class="doc-said">I checked your answers with our trained ML model. Your result:</p>
-              <p class="doc-result">
-                <span class="risk-pill" id="riskLevel">…</span>
-                <span class="doc-pct" id="riskPct"></span>
-              </p>
-              <p class="doc-conf"><span id="riskConf">chance of high risk</span> <span class="source-tag" id="sourceTag">ML model</span></p>
-            </div>
-          </div>
-
-          <!-- what the AI found: the habits and symptoms behind it -->
-          <p class="doc-section">What I found</p>
-          <ul class="found" id="flags" aria-label="Habits and symptoms behind this result"></ul>
-
-          <!-- the conversation -->
-          <p class="doc-section">Ask me anything</p>
-          <!-- data-lenis-prevent: this box scrolls on its own -->
-          <div class="ai-log" id="coachLog" aria-live="polite" data-lenis-prevent></div>
-
-          <div class="ai-input">
-            <div class="coach-chips" id="coachChips">
-              <button type="button" class="coach-chip">Why is my risk this level?</button>
-              <button type="button" class="coach-chip">How can I sleep better?</button>
-              <button type="button" class="coach-chip">One tip for today</button>
-            </div>
-            <form class="coach-form" id="coachForm">
-              <label class="sr-only" for="coachInput">Ask Dr. Sense a question</label>
-              <input id="coachInput" type="text" maxlength="300" autocomplete="off" placeholder="Message Dr. Sense">
-              <button class="send-btn" id="coachAsk" type="submit" aria-label="Send">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
-              </button>
-            </form>
-            <p class="coach-note">Dr. Sense uses our ML model for your risk and Google Gemini for its words. It can be wrong and is not a real doctor.</p>
-          </div>
-        </section>
-
-        <!-- ===== try a fix: the ML model scores it live ===== -->
-        <aside class="fix-wrap">
-          <section class="fix-panel" aria-labelledby="fixTitle">
-            <h2 class="fix-title" id="fixTitle">Try a fix</h2>
-            <p class="fix-lead">Change a habit. The ML model re-scores you live.</p>
+          <!-- ===== 2. try a fix ===== -->
+          <section class="r-card fix-panel" aria-labelledby="fixTitle">
+            <h2 class="step-title" id="fixTitle"><span class="step-num">2</span>Try a fix</h2>
+            <p class="step-help">Move a slider and see your risk change.</p>
 
             <div class="live" id="live" aria-live="polite">
               <div class="live-nums">
@@ -218,7 +149,78 @@
             </div>
             <button type="button" class="plan-btn" id="planBtn">Ask Dr. Sense for a 7-day plan</button>
           </section>
-        </aside>
+        </div>
+
+        <!-- ===== 3. ask Dr. Sense: the robot and the chat, side by side ===== -->
+        <section class="r-card chat-card" id="coachCard" aria-labelledby="coachTitle">
+          <h2 class="step-title"><span class="step-num">3</span>Ask Dr. Sense</h2>
+          <p class="step-help">Our AI explains your result and makes your 7-day plan.</p>
+
+          <div class="chat-body">
+            <div class="bot-side">
+              <!-- Dr. Sense: a robot in a lab coat with a stethoscope.
+                   coach.js sets data-state: idle, thinking or talking -->
+          <svg class="bot" id="bot" data-state="idle" viewBox="0 0 200 240" role="img" aria-label="Dr. Sense, the ScreenSense AI">
+            <g class="bot-float">
+              <!-- antenna -->
+              <line x1="100" y1="32" x2="100" y2="14" stroke="#9FB5B2" stroke-width="4" stroke-linecap="round"/>
+              <circle class="bot-light" cx="100" cy="11" r="7"/>
+              <!-- ears and head -->
+              <rect x="38" y="56" width="14" height="28" rx="7" fill="#0F766E"/>
+              <rect x="148" y="56" width="14" height="28" rx="7" fill="#0F766E"/>
+              <rect x="48" y="30" width="104" height="80" rx="32" fill="#F8FBFA" stroke="#D3E2DF" stroke-width="3"/>
+              <!-- face screen -->
+              <rect x="62" y="45" width="76" height="50" rx="22" fill="#10302D"/>
+              <g class="bot-eyes">
+                <rect class="bot-eye" x="78" y="58" width="11" height="16" rx="5.5"/>
+                <rect class="bot-eye" x="111" y="58" width="11" height="16" rx="5.5"/>
+              </g>
+              <rect class="bot-mouth" x="91" y="81" width="18" height="4" rx="2"/>
+              <!-- neck -->
+              <rect x="88" y="108" width="24" height="12" rx="4" fill="#C7D8D5"/>
+              <!-- lab coat -->
+              <path d="M50 128 Q100 112 150 128 L164 236 H36 Z" fill="#FFFFFF" stroke="#D3E2DF" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M84 120 L100 152 L116 120 Z" fill="#0F766E"/>
+              <path d="M84 120 L72 176 L100 152 Z" fill="#EEF5F4" stroke="#D3E2DF" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M116 120 L128 176 L100 152 Z" fill="#EEF5F4" stroke="#D3E2DF" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M100 152 V236" stroke="#D3E2DF" stroke-width="2.5"/>
+              <!-- pocket, pen and AI badge -->
+              <rect x="118" y="188" width="24" height="18" rx="3" fill="none" stroke="#D3E2DF" stroke-width="2.5"/>
+              <path d="M126 178 V194" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/>
+              <rect x="56" y="186" width="28" height="15" rx="4" fill="#0F766E"/>
+              <text x="70" y="197.5" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="system-ui, sans-serif">AI</text>
+              <!-- stethoscope -->
+              <path d="M82 122 C68 150 72 176 90 184 M118 122 C132 150 128 176 110 184 M90 184 Q100 194 110 184 M100 190 V206" fill="none" stroke="#2F3B45" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="100" cy="213" r="9" fill="#CFD8DE" stroke="#5D6B76" stroke-width="3"/>
+            </g>
+          </svg>
+              <span class="bot-shadow" aria-hidden="true"></span>
+              <p class="doc-name" id="coachTitle">Dr. Sense <span class="ai-badge">AI</span></p>
+              <p class="ai-status" id="coachStatus"><span class="ai-dot"></span>Examining your report</p>
+            </div>
+
+            <div class="chat-side">
+              <!-- data-lenis-prevent: this box scrolls on its own -->
+              <div class="ai-log" id="coachLog" aria-live="polite" data-lenis-prevent></div>
+
+              <div class="ai-input">
+                <div class="coach-chips" id="coachChips">
+                  <button type="button" class="coach-chip">Why is my risk this level?</button>
+                  <button type="button" class="coach-chip">How can I sleep better?</button>
+                  <button type="button" class="coach-chip">One tip for today</button>
+                </div>
+                <form class="coach-form" id="coachForm">
+                  <label class="sr-only" for="coachInput">Ask Dr. Sense a question</label>
+                  <input id="coachInput" type="text" maxlength="300" autocomplete="off" placeholder="Message Dr. Sense">
+                  <button class="send-btn" id="coachAsk" type="submit" aria-label="Send">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          <p class="coach-note">Dr. Sense uses our ML model for your risk and Google Gemini for its words. It can be wrong and is not a real doctor.</p>
+        </section>
       </div>
 
       <!-- ===== small print ===== -->
@@ -260,11 +262,11 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/ScrollTrigger.min.js"></script>
   <script src="vendor/lenis.min.js"></script>
-  <script src="js/common.js?v=15"></script>
-  <script src="js/motion.js?v=15"></script>
-  <script src="js/score.js?v=15"></script>
-  <script src="js/report.js?v=15"></script>
-  <script src="js/fix.js?v=15"></script>
-  <script src="js/coach.js?v=15"></script>
+  <script src="js/common.js?v=16"></script>
+  <script src="js/motion.js?v=16"></script>
+  <script src="js/score.js?v=16"></script>
+  <script src="js/report.js?v=16"></script>
+  <script src="js/fix.js?v=16"></script>
+  <script src="js/coach.js?v=16"></script>
 </body>
 </html>
