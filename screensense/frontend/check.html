@@ -30,10 +30,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 
-  <link rel="stylesheet" href="css/base.css?v=13">
-  <link rel="stylesheet" href="css/check.css?v=13">
+  <link rel="stylesheet" href="css/base.css?v=15">
+  <link rel="stylesheet" href="css/check.css?v=15">
 </head>
-<body>
+<body class="page-check">
   <a class="skip-link" href="#main">Skip to content</a>
 
   <!-- ===== Header: brand · progress · exit ===== -->
@@ -72,12 +72,14 @@
     </div>
   </header>
 
+  <!-- Styled like iOS Settings / Health: grouped white lists on a grey
+       page, coloured icon squares, segmented controls (css/check.css) -->
   <main id="main" class="check">
-    <div class="container">
+    <div class="container check-wrap">
 
       <div class="check-intro">
         <h1 class="check-title">Your 30-second check</h1>
-        <p class="check-lead">Two parts: the numbers your phone already knows, then how you've been feeling. Nothing leaves your device until you ask for the report.</p>
+        <p class="check-lead">Your phone's numbers, then 10 quick taps about how you feel.</p>
         <p class="draft-note" id="draftNote" hidden>
           <span id="draftText">Your answers from last time are filled in.</span>
           <button type="button" class="link-btn" id="startOver">Start over</button>
@@ -85,119 +87,134 @@
       </div>
 
       <form class="check-grid" id="checkForm" novalidate>
+        <div class="check-inputs">
 
-        <!-- ===== Part 1: phone numbers ===== -->
-        <section class="panel panel-numbers" aria-labelledby="part1Title">
-          <div class="panel-head">
-            <span class="panel-step">1</span>
-            <div>
-              <h2 class="panel-title" id="part1Title">Your phone numbers</h2>
-              <p class="panel-sub">From one screenshot, or type them.</p>
+          <!-- ===== Part 1: your phone ===== -->
+          <section class="group-block" aria-labelledby="part1Title">
+            <h2 class="group-title" id="part1Title">Your phone</h2>
+
+            <div class="group">
+              <!-- screenshot: tap the row to choose a file, or drop one on it -->
+              <div class="drop" id="dropZone">
+                <input type="file" id="shotInput" accept="image/*" class="drop-input">
+                <label for="shotInput" class="row row-link drop-label" id="dropLabel">
+                  <span class="row-icon i-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+                  <span class="row-text">
+                    <span class="row-title">Fill from a screenshot</span>
+                    <span class="row-sub">Drop it here or tap to choose · PNG or JPG</span>
+                  </span>
+                  <span class="chev" aria-hidden="true"></span>
+                </label>
+
+                <!-- shown after a file is picked -->
+                <div class="row shot" id="shotPreview" hidden>
+                  <img id="shotImg" alt="Your screen time screenshot">
+                  <div class="shot-info">
+                    <span class="shot-status" id="ocrStatus">Reading your screenshot…</span>
+                    <div class="ocr-bar" id="ocrBarWrap"><div class="ocr-bar-fill" id="ocrBar"></div></div>
+                    <button type="button" class="link-btn" id="removeShot">Use a different screenshot</button>
+                  </div>
+                </div>
+              </div>
+
+              <details class="help">
+                <summary class="row row-link">
+                  <span class="row-icon i-gray" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></span>
+                  <span class="row-title">Where do I find this screen?</span>
+                  <span class="chev" aria-hidden="true"></span>
+                </summary>
+                <div class="help-grid">
+                  <p><b>Android</b> Settings › Digital Wellbeing &amp; parental controls. Screenshot the dashboard.</p>
+                  <p><b>iPhone</b> Settings › Screen Time › See All App &amp; Website Activity. Screenshot the Day view.</p>
+                </div>
+              </details>
             </div>
-          </div>
+            <p class="group-foot">Read inside your browser. The image is never uploaded.</p>
 
-          <!-- drop zone -->
-          <div class="drop" id="dropZone">
-            <input type="file" id="shotInput" accept="image/*" class="drop-input">
-            <label for="shotInput" class="drop-label" id="dropLabel">
-              <span class="drop-icon" aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
-              </span>
-              <span class="drop-title">Drop your screenshot here</span>
-              <span class="drop-sub">or <u>choose a file</u> · PNG or JPG</span>
-            </label>
+            <!-- the 4 numbers -->
+            <div class="group fields">
+              <div class="row field" data-field="screen">
+                <span class="row-icon i-blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg></span>
+                <span class="row-text">
+                  <span class="row-title" id="lblScreen">Screen time today</span>
+                  <span class="field-tag" hidden>From screenshot</span>
+                </span>
+                <div class="time-pair" role="group" aria-labelledby="lblScreen">
+                  <label class="unit-input"><input type="number" inputmode="numeric" min="0" max="24" id="screenH" placeholder="0" aria-label="Screen time hours"><span>h</span></label>
+                  <label class="unit-input"><input type="number" inputmode="numeric" min="0" max="59" id="screenM" placeholder="0" aria-label="Screen time minutes"><span>m</span></label>
+                </div>
+              </div>
 
-            <!-- shown after a file is picked -->
-            <div class="shot" id="shotPreview" hidden>
-              <img id="shotImg" alt="Your screen time screenshot">
-              <div class="shot-info">
-                <span class="shot-status" id="ocrStatus">Reading your screenshot…</span>
-                <div class="ocr-bar" id="ocrBarWrap"><div class="ocr-bar-fill" id="ocrBar"></div></div>
-                <button type="button" class="link-btn" id="removeShot">Use a different screenshot</button>
+              <div class="row field" data-field="avg">
+                <span class="row-icon i-indigo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg></span>
+                <span class="row-text">
+                  <span class="row-title" id="lblAvg">Daily average <em>optional</em></span>
+                  <span class="field-tag" hidden>From screenshot</span>
+                </span>
+                <div class="time-pair" role="group" aria-labelledby="lblAvg">
+                  <label class="unit-input"><input type="number" inputmode="numeric" min="0" max="24" id="avgH" placeholder="0" aria-label="Daily average hours"><span>h</span></label>
+                  <label class="unit-input"><input type="number" inputmode="numeric" min="0" max="59" id="avgM" placeholder="0" aria-label="Daily average minutes"><span>m</span></label>
+                </div>
+              </div>
+
+              <div class="row field" data-field="unlocks">
+                <span class="row-icon i-green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg></span>
+                <span class="row-text">
+                  <label class="row-title" for="unlocks">Unlocks today</label>
+                  <span class="field-tag" hidden>From screenshot</span>
+                </span>
+                <label class="unit-input wide"><input type="number" inputmode="numeric" min="0" max="1000" id="unlocks" placeholder="80"><span>times</span></label>
+              </div>
+
+              <div class="row field" data-field="notifs">
+                <span class="row-icon i-red" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></span>
+                <span class="row-text">
+                  <label class="row-title" for="notifs">Notifications today</label>
+                  <span class="field-tag" hidden>From screenshot</span>
+                </span>
+                <label class="unit-input wide"><input type="number" inputmode="numeric" min="0" max="3000" id="notifs" placeholder="120"><span>alerts</span></label>
               </div>
             </div>
+            <p class="group-foot fields-note" id="numbersError" role="alert"></p>
+          </section>
+
+          <!-- ===== Part 2: how you feel ===== -->
+          <section class="group-block" aria-labelledby="part2Title">
+            <h2 class="group-title" id="part2Title">How you've been feeling</h2>
+            <p class="group-sub">Think of the last few weeks, not just today.</p>
+            <div class="group questions" id="questions"><!-- built by check.js --></div>
+          </section>
+        </div>
+
+        <!-- ===== summary: a line for every answer (js/check.js, part 5) ===== -->
+        <aside class="summary-wrap" aria-labelledby="receiptTitle">
+          <div class="summary" id="receipt">
+            <div class="sm-head">
+              <h2 class="sm-title" id="receiptTitle">Summary</h2>
+              <span class="sm-date" id="rcDate"></span>
+            </div>
+
+            <p class="sm-section">Your phone</p>
+            <ul class="sm-lines" id="rcPhone"></ul>
+
+            <p class="sm-section">How you feel</p>
+            <ul class="sm-lines" id="rcFeel"></ul>
+
+            <div class="sm-stats">
+              <p class="stat"><span class="stat-num" id="rcItems">0/13</span><span class="stat-label">answered</span></p>
+              <p class="stat"><span class="stat-num" id="rcFlags">0</span><span class="stat-label">habits flagged</span></p>
+            </div>
+
+            <button type="submit" class="sm-btn" id="submitBtn"><span class="btn-text">Get my report</span></button>
+            <p class="submit-note" id="submitNote" aria-live="polite">Answer all 10 to see your report.</p>
           </div>
-
-          <details class="help">
-            <summary>Where do I find this screen?</summary>
-            <div class="help-grid">
-              <div>
-                <span class="help-os">Android</span>
-                <span>Settings › Digital Wellbeing &amp; parental controls. Screenshot the dashboard.</span>
-              </div>
-              <div>
-                <span class="help-os">iPhone</span>
-                <span>Settings › Screen Time › See All App &amp; Website Activity. Screenshot the Day view.</span>
-              </div>
-            </div>
-          </details>
-
-          <div class="privacy-note">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>
-            Read inside your browser. The image is never uploaded.
-          </div>
-
-          <!-- the 4 numbers -->
-          <div class="fields">
-            <div class="field" data-field="screen">
-              <span class="field-label" id="lblScreen">Screen time today</span>
-              <div class="time-pair" role="group" aria-labelledby="lblScreen">
-                <label class="unit-input"><input type="number" inputmode="numeric" min="0" max="24" id="screenH" placeholder="0" aria-label="Screen time hours"><span>h</span></label>
-                <label class="unit-input"><input type="number" inputmode="numeric" min="0" max="59" id="screenM" placeholder="0" aria-label="Screen time minutes"><span>m</span></label>
-              </div>
-              <span class="field-tag" hidden>From screenshot</span>
-            </div>
-
-            <div class="field" data-field="avg">
-              <span class="field-label" id="lblAvg">Daily average <em>optional</em></span>
-              <div class="time-pair" role="group" aria-labelledby="lblAvg">
-                <label class="unit-input"><input type="number" inputmode="numeric" min="0" max="24" id="avgH" placeholder="0" aria-label="Daily average hours"><span>h</span></label>
-                <label class="unit-input"><input type="number" inputmode="numeric" min="0" max="59" id="avgM" placeholder="0" aria-label="Daily average minutes"><span>m</span></label>
-              </div>
-              <span class="field-tag" hidden>From screenshot</span>
-            </div>
-
-            <div class="field" data-field="unlocks">
-              <label class="field-label" for="unlocks">Unlocks <em>today</em></label>
-              <label class="unit-input wide"><input type="number" inputmode="numeric" min="0" max="1000" id="unlocks" placeholder="e.g. 80"><span>times</span></label>
-              <span class="field-tag" hidden>From screenshot</span>
-            </div>
-
-            <div class="field" data-field="notifs">
-              <label class="field-label" for="notifs">Notifications <em>today</em></label>
-              <label class="unit-input wide"><input type="number" inputmode="numeric" min="0" max="3000" id="notifs" placeholder="e.g. 120"><span>alerts</span></label>
-              <span class="field-tag" hidden>From screenshot</span>
-            </div>
-          </div>
-          <p class="fields-note" id="numbersError" role="alert"></p>
-        </section>
-
-        <!-- ===== Part 2: how you feel ===== -->
-        <section class="panel panel-feel" aria-labelledby="part2Title">
-          <div class="panel-head">
-            <span class="panel-step">2</span>
-            <div>
-              <h2 class="panel-title" id="part2Title">How you've been feeling</h2>
-              <p class="panel-sub">Think of the last few weeks, not just today. One tap each.</p>
-            </div>
-          </div>
-
-          <div class="questions" id="questions"><!-- built by check.js --></div>
-
-          <div class="submit-row">
-            <p class="submit-note" id="submitNote">Answer all 10 to see your report.</p>
-            <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
-              <span class="btn-text">See my report</span>
-              <svg class="arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            </button>
-          </div>
-        </section>
+        </aside>
       </form>
     </div>
   </main>
 
-  <script src="js/common.js?v=13"></script>
-  <script src="js/ocr.js?v=13"></script>
-  <script src="js/check.js?v=13"></script>
+  <script src="js/common.js?v=15"></script>
+  <script src="js/ocr.js?v=15"></script>
+  <script src="js/check.js?v=15"></script>
 </body>
 </html>
