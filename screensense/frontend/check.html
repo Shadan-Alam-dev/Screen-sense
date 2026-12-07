@@ -30,8 +30,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 
-  <link rel="stylesheet" href="css/base.css?v=15">
-  <link rel="stylesheet" href="css/check.css?v=15">
+  <link rel="stylesheet" href="css/base.css?v=20">
+  <link rel="stylesheet" href="css/check.css?v=21">
 </head>
 <body class="page-ios page-check">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -49,8 +49,7 @@
 
       <div class="progress" aria-live="polite">
         <div class="progress-text">
-          <span id="progressLabel">0 of 10 answered</span>
-          <span class="progress-numbers" id="numbersBadge">Phone numbers: not yet</span>
+          <span id="progressLabel">Step 1 of 2 · Your screen time</span>
         </div>
         <div class="progress-track" role="progressbar" aria-label="Check progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
           <div class="progress-fill" id="progressFill"></div>
@@ -79,9 +78,9 @@
 
       <div class="check-intro">
         <h1 class="check-title">Your 30-second check</h1>
-        <p class="check-lead">Your phone's numbers, then 10 quick taps about how you feel.</p>
+        <p class="check-lead">Two quick steps: add your screen time, then answer 10 questions about how you feel.</p>
         <p class="draft-note" id="draftNote" hidden>
-          <span id="draftText">Your answers from last time are filled in.</span>
+          <span id="draftText"></span>
           <button type="button" class="link-btn" id="startOver">Start over</button>
         </p>
       </div>
@@ -91,19 +90,17 @@
 
           <!-- ===== Part 1: your phone ===== -->
           <section class="group-block" aria-labelledby="part1Title">
-            <h2 class="group-title" id="part1Title">Your phone</h2>
+            <h2 class="group-title" id="part1Title"><span class="step-dot">1</span>Your screen time</h2>
 
             <div class="group">
-              <!-- screenshot: tap the row to choose a file, or drop one on it -->
+              <!-- screenshot: a big tile to tap or drop a file on -->
               <div class="drop" id="dropZone">
                 <input type="file" id="shotInput" accept="image/*" class="drop-input">
-                <label for="shotInput" class="row row-link drop-label" id="dropLabel">
-                  <span class="row-icon i-teal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-                  <span class="row-text">
-                    <span class="row-title">Fill from a screenshot</span>
-                    <span class="row-sub">Drop it here or tap to choose · PNG or JPG</span>
-                  </span>
-                  <span class="chev" aria-hidden="true"></span>
+                <label for="shotInput" class="drop-tile drop-label" id="dropLabel">
+                  <span class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4M12 7v6M9.5 10.5L12 13l2.5-2.5"/></svg></span>
+                  <span class="drop-title">Add a screenshot of your screen time</span>
+                  <span class="drop-sub">Digital Wellbeing (Android) or Screen Time (iPhone). We read the numbers for you.</span>
+                  <span class="drop-btn">Choose screenshot</span>
                 </label>
 
                 <!-- shown after a file is picked -->
@@ -129,7 +126,7 @@
                 </div>
               </details>
             </div>
-            <p class="group-foot">Read inside your browser. The image is never uploaded.</p>
+            <p class="group-foot">Read on your device. The image is never uploaded. Or type the numbers below.</p>
 
             <!-- the 4 numbers -->
             <div class="group fields">
@@ -180,7 +177,7 @@
 
           <!-- ===== Part 2: how you feel ===== -->
           <section class="group-block" aria-labelledby="part2Title">
-            <h2 class="group-title" id="part2Title">How you've been feeling</h2>
+            <h2 class="group-title" id="part2Title"><span class="step-dot">2</span>How you feel</h2>
             <p class="group-sub">Think of the last few weeks, not just today.</p>
             <div class="group questions" id="questions"><!-- built by check.js --></div>
           </section>
@@ -213,8 +210,8 @@
     </div>
   </main>
 
-  <script src="js/common.js?v=15"></script>
-  <script src="js/ocr.js?v=15"></script>
-  <script src="js/check.js?v=15"></script>
+  <script src="js/common.js?v=20"></script>
+  <script src="js/ocr.js?v=20"></script>
+  <script src="js/check.js?v=20"></script>
 </body>
 </html>
