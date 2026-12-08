@@ -43,7 +43,32 @@
   }
   showMotion(root.getAttribute("data-motion") || "full");
   if (motionButton) motionButton.addEventListener("click", flipMotion);
-  menuSwitches.forEach((s) => s.addEventListener("click", flipMotion));
+  // in the phone menu: flip, say what happened, then close the menu, so
+  // the still page doesn't look frozen behind an open menu
+  menuSwitches.forEach((s) => s.addEventListener("click", () => {
+    flipMotion();
+    toast(root.getAttribute("data-motion") === "reduced"
+      ? "Animations off"
+      : "Animations on");
+    setTimeout(() => { if (window.ssCloseMenu) window.ssCloseMenu(); }, 450);
+  }));
+
+  // a short message at the bottom of the screen
+  let toastTimer = null;
+  function toast(text) {
+    let box = document.getElementById("ssToast");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "ssToast";
+      box.className = "ss-toast";
+      box.setAttribute("role", "status");
+      document.body.appendChild(box);
+    }
+    box.textContent = text;
+    box.classList.add("is-on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => box.classList.remove("is-on"), 2200);
+  }
 
   // (no following the device's light/dark setting: the site starts dark)
 
@@ -58,11 +83,19 @@
   const toggle = document.getElementById("navToggle");
   const nav = document.getElementById("mainNav");
   if (toggle && nav) {
-    toggle.addEventListener("click", () => {
-      const open = nav.classList.toggle("is-open");
+    const setOpen = (open) => {
+      nav.classList.toggle("is-open", open);
       toggle.setAttribute("aria-expanded", String(open));
       toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    };
+    window.ssCloseMenu = () => setOpen(false);
+    toggle.addEventListener("click", () => setOpen(!nav.classList.contains("is-open")));
+    // the menu also closes on a tap outside it, on a link, or with Escape
+    document.addEventListener("click", (e) => {
+      if (nav.classList.contains("is-open") && !nav.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
     });
+    nav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
   }
 
   // 2. header gets a line once you scroll

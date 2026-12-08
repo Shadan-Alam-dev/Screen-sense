@@ -651,3 +651,25 @@ html[data-motion="reduced"] .motion-toggle .icon-motion-off { display: block; }
   .nav-motion[aria-checked="true"] .nav-switch { background: var(--teal); }
   .nav-motion[aria-checked="true"] .nav-switch::after { transform: translateX(18px); }
 }
+
+/* short message at the bottom (e.g. "Animations off") */
+.ss-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 200;
+  max-width: calc(100% - 40px);
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .5);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 12px);
+  pointer-events: none;
+  transition: opacity .25s, transform .25s;
+}
+.ss-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
