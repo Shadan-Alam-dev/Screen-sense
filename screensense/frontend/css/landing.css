@@ -440,3 +440,17 @@ html.lenis, html.lenis body { height: auto; }
   .step-bars.is-paused .step-bar.is-on::after { animation: none; transform: scaleX(1); }
 }
 @keyframes step-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* footer: who built it, with LinkedIn links */
+.footer-credit { flex-basis: 100%; margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+.footer-credit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+.footer-credit a:hover { color: var(--teal); }
+.footer-in { flex: none; color: #0A66C2; }
+[data-theme="dark"] .footer-in { color: #4D9FEC; }
